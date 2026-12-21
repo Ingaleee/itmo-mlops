@@ -3,9 +3,9 @@
 import argparse
 import hashlib
 import json
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 import httpx
 
@@ -58,12 +58,33 @@ def facts(case, text):
     return missing
 
 
+def matches_route(expected, response):
+    if expected == "quota":
+        return response["mode"] == "local" and response["reason"] == "cloud_quota"
+    return response["mode"] == expected
+
+
+def matches_documents(case, cards):
+    pairs = {card["id"] + "@" + card["version"] for card in cards}
+    alternatives = set(case.get("any_of_documents", []))
+    return (
+        len(cards) == len(pairs) <= 5
+        and pairs.issuperset(case.get("required_documents", []))
+        and (not alternatives or bool(pairs & alternatives))
+    )
+
+
 def main():
     root = Path(__file__).resolve().parents[1]
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--base-url", default="http://127.0.0.1:18081")
     p.add_argument("--portal-token-file", required=True, type=Path)
-    p.add_argument("--route", choices=["cloud", "local"], required=True)
+    p.add_argument(
+        "--route",
+        choices=["cloud", "local", "quota"],
+        required=True,
+        help="quota requires a public request served by CPU during a confirmed cloud quota pause",
+    )
     p.add_argument("--output", required=True, type=Path)
     p.add_argument("--privacy-audit", type=Path, default=root / "evidence/privacy.json")
     p.add_argument(
@@ -79,7 +100,7 @@ def main():
         and audit["closed_quote_excluded"]
     )
     allowed = {row["id"]: row for row in audit["control_contexts"]}
-    if args.route == "cloud":
+    if args.route != "local":
         # Cloud calls need a local reconstruction before any external request.
         from app.generation import context, snapshot_hash
         from app.token_budget import Budget
@@ -89,7 +110,8 @@ def main():
         assert set(args.cases) <= {c["id"] for c in cases}
         cases = [c for c in cases if c["id"] in args.cases]
     results = []
-    with httpx.Client(timeout=200, trust_env=False, follow_redirects=False) as http:
+    # Allow for MCP, the cloud probe and the full queued CPU budget on a laptop.
+    with httpx.Client(timeout=400, trust_env=False, follow_redirects=False) as http:
         login = http.post(
             args.base_url + "/api/login",
             json={
@@ -108,9 +130,10 @@ def main():
             response.raise_for_status()
             snapshot = response.json()
             proof = allowed[case["id"]]
+            assert matches_documents(case, snapshot["cards"])
             assert all(c["visibility"] == "cloud_ok" for c in snapshot["cards"])
             assert proof["generation"] == snapshot["generation"]
-            if args.route == "cloud":
+            if args.route != "local":
                 sources = context(snapshot, case["question"], budget)
                 assert proof["context_sha256"] == snapshot_hash(sources)
             response = http.post(args.base_url + "/api/ask", json=body)
@@ -131,9 +154,10 @@ def main():
                 "source_count": len(data["sources"]),
                 "prompt_tokens": data["prompt_tokens"],
                 "audited_prompt_tokens": proof["prompt_tokens"],
-                "route_matches": data["mode"] == args.route,
+                "route_matches": matches_route(args.route, data),
             }, indent=2) + "\n", encoding="utf-8")
             assert data["generation"] == snapshot["generation"]
+            assert matches_documents(case, data["cards"])
             # The CPU path compares the actual response to the independently
             # audited context, without loading a second model tokenizer in Pod.
             assert actual_hash == data["context_sha256"] == proof["context_sha256"]
@@ -141,7 +165,7 @@ def main():
             assert 2 <= len(data["sources"]) <= 4
             assert data["prompt_tokens"] == proof["prompt_tokens"] <= 1500
             missing = facts(case["id"], data.get("answer") or "")
-            passed = data["mode"] == args.route and not missing
+            passed = matches_route(args.route, data) and not missing
             # Reports intentionally contain only public control contexts and answers.
             results.append(
                 {
@@ -156,9 +180,11 @@ def main():
             args.output.write_text(
                 json.dumps(
                     {
-                        "status": "passed"
-                        if all(r["status"] == "passed" for r in results)
-                        else "failed",
+                        "status": (
+                            "failed" if any(r["status"] == "failed" for r in results)
+                            else "passed" if len(results) == len(cases)
+                            else "incomplete"
+                        ),
                         "provider_route": args.route,
                         "cases": results,
                     },

@@ -1,16 +1,20 @@
 """Single-attempt model calls, bounded local admission and cloud recovery."""
 
 import asyncio
-from datetime import datetime, timezone
-from email.utils import parsedate_to_datetime
 import hashlib
 import json
+import logging
 import math
 import os
 import re
+import tempfile
 import time
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from pathlib import Path
 
 import httpx
+
 from app.contracts import ModelAnswer
 
 
@@ -36,11 +40,34 @@ def retry_delay(header, fallback):
 
 
 class CloudCircuit:
-    def __init__(self):
+    def __init__(self, quota_file=None):
         self.until = 0.0
         self.probe = False
         self.reason = "cloud_available"
         self.lock = asyncio.Lock()
+        self.quota_file = Path(quota_file) if quota_file else None
+        if self.quota_file and self.quota_file.exists():
+            saved = json.loads(self.quota_file.read_text(encoding="utf-8"))
+            deadline = saved["retry_at"]
+            if type(deadline) not in (int, float) or not math.isfinite(deadline):
+                raise ValueError("Invalid cloud quota deadline")
+            remaining = deadline - time.time()
+            if remaining > 0:
+                self.reason = "cloud_quota"
+                self.until = time.monotonic() + remaining
+
+    def save_quota(self, pause):
+        # One portal process owns this file. Never persist credentials or prompts.
+        try:
+            with tempfile.TemporaryDirectory(dir=self.quota_file.parent) as directory:
+                temporary = Path(directory) / "quota.json"
+                temporary.write_text(
+                    json.dumps({"retry_at": time.time() + pause}), encoding="utf-8"
+                )
+                temporary.replace(self.quota_file)
+        except OSError:
+            # The in-memory pause and the current CPU fallback must still work.
+            logging.getLogger("knowledge-portal").warning("Cannot save cloud quota deadline")
 
     async def acquire(self):
         async with self.lock:
@@ -54,6 +81,8 @@ class CloudCircuit:
             self.probe = False
             self.until = 0 if failure is None else time.monotonic() + failure.pause
             self.reason = "cloud_available" if failure is None else failure.reason
+            if self.quota_file and self.reason == "cloud_quota":
+                self.save_quota(failure.pause)
 
 
 class ModelGateway:
@@ -69,9 +98,9 @@ class ModelGateway:
         self.local_model = os.getenv("LOCAL_MODEL", "line-local")
         self.cloud_timeout = 12
         self.local_budget = int(os.getenv("LOCAL_BUDGET_SECONDS", "105"))
-        if not 15 <= self.local_budget <= 180:
-            raise ValueError("LOCAL_BUDGET_SECONDS must be between 15 and 180")
-        self.circuit = CloudCircuit()
+        if not 15 <= self.local_budget <= 360:
+            raise ValueError("LOCAL_BUDGET_SECONDS must be between 15 and 360")
+        self.circuit = CloudCircuit(os.getenv("CLOUD_QUOTA_FILE"))
         self.local_slot = asyncio.Semaphore(1)
         self.admission_lock = asyncio.Lock()
         self.admitted = 0
@@ -115,7 +144,11 @@ class ModelGateway:
                     json=body,
                     headers={"Authorization": "Bearer " + key},
                 )
-        except (httpx.TimeoutException, httpx.TransportError) as error:
+        except httpx.TimeoutException as error:
+            raise ProviderFailure(
+                "local_timeout" if local else "cloud_transport"
+            ) from error
+        except httpx.TransportError as error:
             raise ProviderFailure(
                 "local_transport" if local else "cloud_transport"
             ) from error

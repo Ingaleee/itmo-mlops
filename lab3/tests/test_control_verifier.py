@@ -3,7 +3,6 @@
 import importlib.util
 from pathlib import Path
 
-
 spec = importlib.util.spec_from_file_location(
     "verify_portal", Path(__file__).resolve().parents[1] / "scripts/verify_portal.py"
 )
@@ -14,6 +13,29 @@ spec.loader.exec_module(verifier)
 def test_platform_inflection_and_acceptance_exclusion():
     answer = "iOS не поддерживается на приёмке пилота, Firefox — да, в двух последних стабильных версиях. [1][3]"
     assert verifier.facts("K07", answer) == []
+
+
+def test_document_control_checks_versions_uniqueness_and_alternatives():
+    both = {"required_documents": ["B-06@1.0", "P-02@1.2"]}
+    either = {"any_of_documents": ["B-06@1.0", "P-02@1.2"]}
+    first = {"id": "B-06", "version": "1.0"}
+    second = {"id": "P-02", "version": "1.2"}
+    assert verifier.matches_documents(both, [first, second])
+    assert not verifier.matches_documents(both, [first, dict(second, version="1.1")])
+    assert not verifier.matches_documents(both, [first, second, first])
+    assert verifier.matches_documents(either, [second])
+    assert not verifier.matches_documents(either, [dict(first, version="2.0")])
+
+
+def test_quota_evidence_requires_the_correct_fallback_and_cannot_pass_as_cloud():
+    fallback = {"mode": "local", "reason": "cloud_quota"}
+    assert verifier.matches_route("quota", fallback)
+    assert not verifier.matches_route("cloud", fallback)
+    for reason in ("private_context", "cloud_not_configured", "cloud_rate_limit"):
+        assert not verifier.matches_route("quota", {"mode": "local", "reason": reason})
+    assert not verifier.matches_route(
+        "quota", {"mode": "search_only", "reason": "cloud_quota"}
+    )
 
 
 def test_citation_number_is_not_a_platform_version_count():

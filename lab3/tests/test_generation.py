@@ -1,14 +1,15 @@
 import asyncio
+import json
+import time
 from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 
 import httpx
 import pytest
-
 from app.generation import (
+    CloudCircuit,
     ModelGateway,
     ProviderFailure,
-    CloudCircuit,
     retry_delay,
     valid_answer,
 )
@@ -37,11 +38,35 @@ def test_retry_http_date():
     assert retry_delay("Fri, 13 Nov 2026 10:00:00", 60) == 60
 
 
-@pytest.mark.parametrize("value", ["0", "181", "invalid"])
+@pytest.mark.parametrize("value", ["0", "361", "invalid"])
 def test_invalid_operator_budget_stops_startup(monkeypatch, value):
     monkeypatch.setenv("LOCAL_BUDGET_SECONDS", value)
     with pytest.raises(ValueError):
         ModelGateway()
+
+
+def test_slow_workstation_profile_retains_a_bounded_timeout(monkeypatch):
+    monkeypatch.setenv("LOCAL_BUDGET_SECONDS", "360")
+    gateway = ModelGateway()
+    assert gateway.local_budget == 360
+    client = httpx.AsyncClient
+
+    def timeout(request):
+        assert request.extensions["timeout"]["read"] == 357
+        raise httpx.ReadTimeout("Ollama took too long")
+
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda **kw: client(transport=httpx.MockTransport(timeout), **kw),
+    )
+    answer, mode, reason = run(gateway.answer(MESSAGES, SOURCES, private=True))
+    assert (answer, mode, reason) == (
+        None,
+        "search_only",
+        "private_context:local_timeout",
+    )
+    assert gateway.admitted == 0
 
 
 @pytest.mark.parametrize(
@@ -110,11 +135,14 @@ def test_teaching_profile_recognizes_observed_llm7_quota(monkeypatch):
     from scripts.deploy import resources
 
     profile = next(
-        doc for doc in resources("app", "ollama")
+        doc
+        for doc in resources("app", "ollama")
         if doc["kind"] == "Deployment" and doc["metadata"]["name"] == "knowledge-portal"
     )
     environment = profile["spec"]["template"]["spec"]["containers"][0]["env"]
-    quota_codes = next(item["value"] for item in environment if item["name"] == "CLOUD_QUOTA_CODES")
+    quota_codes = next(
+        item["value"] for item in environment if item["name"] == "CLOUD_QUOTA_CODES"
+    )
     monkeypatch.setenv("CLOUD_QUOTA_CODES", quota_codes)
     actual_client = httpx.AsyncClient
     calls = []
@@ -128,7 +156,8 @@ def test_teaching_profile_recognizes_observed_llm7_quota(monkeypatch):
         )
 
     monkeypatch.setattr(
-        httpx, "AsyncClient",
+        httpx,
+        "AsyncClient",
         lambda **kwargs: actual_client(transport=httpx.MockTransport(handle), **kwargs),
     )
 
@@ -146,6 +175,67 @@ def test_teaching_profile_recognizes_observed_llm7_quota(monkeypatch):
         assert len(calls) == 1 and gateway.circuit.until > 0
 
     run(scenario())
+
+
+def test_restart_respects_quota_then_reopens_without_extending_pause(
+    monkeypatch, tmp_path
+):
+    state = tmp_path / "quota.json"
+    monkeypatch.setenv("CLOUD_QUOTA_FILE", str(state))
+    monkeypatch.setenv("CLOUD_QUOTA_CODES", "quota_exceeded")
+    monkeypatch.setenv("LLM7_API_KEY", "synthetic-credential")
+    now = time.time()
+    monkeypatch.setattr(time, "time", lambda: now)
+    client = httpx.AsyncClient
+    calls = []
+
+    def handle(request):
+        is_cloud = request.url.host == "api.llm7.io"
+        calls.append("cloud" if is_cloud else "local")
+        if len(calls) == 1:
+            return httpx.Response(
+                429,
+                json={"error": {"code": "quota_exceeded"}},
+                headers={"Retry-After": "120"},
+            )
+        content = json.dumps({"answer": "Fixture [1]"})
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": content}}]}
+        )
+
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda **kw: client(transport=httpx.MockTransport(handle), **kw),
+    )
+
+    async def ask():
+        return (await ModelGateway().answer(MESSAGES, SOURCES))[1:]
+
+    assert run(ask()) == ("local", "cloud_quota")
+    assert json.loads(state.read_text()) == {"retry_at": now + 120}
+    now += 119
+    assert run(ask()) == ("local", "cloud_quota")
+    now += 1
+    assert run(ask()) == ("cloud", "cloud_available")
+    assert calls == ["cloud", "local", "local", "cloud"]
+
+
+def test_unwritable_quota_state_preserves_in_memory_pause(tmp_path):
+    async def scenario():
+        circuit = CloudCircuit(tmp_path / "missing" / "state.json")
+        await circuit.complete(ProviderFailure("cloud_quota", 60))
+        assert not await circuit.acquire()
+        assert circuit.reason == "cloud_quota"
+
+    run(scenario())
+
+
+def test_plain_rate_limit_does_not_create_quota_state(tmp_path):
+    state = tmp_path / "quota.json"
+    circuit = CloudCircuit(state)
+    run(circuit.complete(ProviderFailure("cloud_rate_limit", 60)))
+    assert not state.exists()
 
 
 def test_private_never_calls_cloud(monkeypatch):

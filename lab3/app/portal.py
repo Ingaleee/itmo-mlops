@@ -239,7 +239,7 @@ def create_app():
         disconnect = asyncio.create_task(disconnected())
         try:
             async with asyncio.timeout(
-                gateway.cloud_timeout + gateway.local_budget + 5
+                client.timeout + gateway.cloud_timeout + gateway.local_budget + 3
             ):
                 done, _ = await asyncio.wait(
                     {work, disconnect}, return_when=asyncio.FIRST_COMPLETED

@@ -7,6 +7,7 @@ import httpx
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from pydantic import ValidationError
+
 from app.contracts import Document, SearchSnapshot, Tree
 
 
@@ -18,13 +19,16 @@ class MCPClient:
     def __init__(self, url=None, token=None):
         self.url = url or os.getenv("MCP_URL", "http://kb-mcp:8000/mcp")
         self.token = token or os.environ["MCP_SERVICE_TOKEN"]
+        self.timeout = int(os.getenv("MCP_TIMEOUT_SECONDS", "2"))
+        if not 1 <= self.timeout <= 15:
+            raise ValueError("MCP_TIMEOUT_SECONDS must be between 1 and 15")
 
     async def call(self, name, arguments):
         try:
-            async with asyncio.timeout(2):
+            async with asyncio.timeout(self.timeout):
                 async with httpx.AsyncClient(
                     headers={"Authorization": "Bearer " + self.token},
-                    timeout=2,
+                    timeout=self.timeout,
                     trust_env=False,
                 ) as http:
                     async with streamable_http_client(self.url, http_client=http) as (

@@ -16,6 +16,17 @@ import pytest
 from app.mcp_client import MCPClient
 
 
+def test_mcp_budget_is_bounded_and_defaults_to_in_cluster_latency(monkeypatch):
+    monkeypatch.delenv("MCP_TIMEOUT_SECONDS", raising=False)
+    assert MCPClient(token="test").timeout == 2
+    monkeypatch.setenv("MCP_TIMEOUT_SECONDS", "10")
+    assert MCPClient(token="test").timeout == 10
+    for invalid in ("0", "16", "invalid"):
+        monkeypatch.setenv("MCP_TIMEOUT_SECONDS", invalid)
+        with pytest.raises(ValueError):
+            MCPClient(token="test")
+
+
 def test_real_mcp_http_and_authentication(tmp_path, corpus):
     source = tmp_path / "corpus.json"
     source.write_text(json.dumps(corpus), encoding="utf-8")
