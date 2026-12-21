@@ -17,9 +17,9 @@
 |:--:|---|---|---|
 | **01** | **[Iris Classifier](lab1/README.md)**<br>Модель → HTTP API → Kubernetes | 18 тестов, три класса, валидация ввода и учебный deployment | [Условия](lab1/ASSIGNMENT.md) · [Галерея](lab1/DEMO.md) · [Отчёт](docs/verification/lab1.json) |
 | **02** | **[Runbook Search](lab2/README.md)**<br>Retrieval → quality gate → promotion | 37 тестов, MRR@3 = 0.9375, один digest в staging/production и настоящий rollback | [Условия](lab2/ASSIGNMENT.md) · [Галерея](lab2/DEMO.md) · [Отчёт](docs/verification/lab2.json) |
-| **03** | **[Knowledge Portal](lab3/README.md)**<br>MCP → RAG → Ollama CPU / llm7 | 64 теста, 8/8 CPU-ответов на учебном стенде, очередь, отмена и пересоздание Pod | [Условия](lab3/ASSIGNMENT.md) · [Галерея](lab3/DEMO.md) · [Отчёт](docs/verification/lab3-teaching.json) |
+| **03** | **[Knowledge Portal](lab3/README.md)**<br>MCP → RAG → llm7 / Ollama | 75 тестов, К01–К08 на CPU в учебном кластере, пять ответов llm7 и работа при исчерпанной квоте | [Условия](lab3/ASSIGNMENT.md) · [Маршруты](lab3/DEMO.md#облако-и-резерв) · [Галерея](lab3/DEMO.md#видеообзор) |
 
-> **Приёмка:** ЛР1, ЛР2 и CPU-часть ЛР3 приняты. Облачная часть ЛР3 остаётся открытой: исходящий HTTPS к llm7 недоступен, полноценный запрос к текущей модели получил ошибку квоты. Подробности — в [результатах](docs/validation.md#knowledge-portal).
+> **ЛР1, ЛР2 и локальная часть ЛР3 приняты.** Для проверки облачной части ЛР3 собраны [ответы с источниками](lab3/DEMO.md#облако-и-резерв) и [результаты проверок](docs/validation.md#knowledge-portal).
 
 ## Посмотреть реализацию
 
@@ -36,7 +36,8 @@
 |---|---|
 | Iris и Search на учебном стенде | [Pipeline поставки](https://github.com/Ingaleee/itmo-mlops/actions/runs/44913702769) · [Отчёт о deployment и rollback](docs/verification/dockerhub-delivery.json) |
 | Knowledge Portal на CPU, исходный корпус | [Pipeline приёмки](https://github.com/Ingaleee/itmo-mlops/actions/runs/45368980625) · [Ответы, ресурсы и сохранность весов](docs/verification/lab3-teaching.json) |
-| Сбой облака → настоящая CPU-модель → восстановление | [Pipeline проверки](https://github.com/Ingaleee/itmo-mlops/actions/runs/50894994435) · [Отчёт 429 и quota](docs/verification/lab3-failover.json); облачный провайдер здесь синтетический |
+| Внешний llm7 и резервный маршрут на рабочей станции | [Ответы Gemma-3](docs/verification/lab3-cloud.json) · [Проверка с сохранённой паузой llm7](docs/verification/lab3-hybrid.json) |
+| Ошибка облачного имитатора → Ollama CPU → восстановление | [Pipeline проверки](https://github.com/Ingaleee/itmo-mlops/actions/runs/50913233497) · [Сравнение контекста и числа вызовов](docs/verification/lab3-failover.json) |
 | Все подтверждённые результаты | [Проверки проекта](docs/validation.md) · [Машинный статус](docs/verification/current-delivery.json) |
 
 Принятые Iris и оба Search остановлены для освобождения квоты ЛР3: replicas равны нулю, Pod templates, Helm-релизы и хранилища сохранены. [Отчёт остановки](docs/verification/accepted-labs-parked.json) относится к текущему профилю; снимки и отчёты поставки сохраняют результаты предыдущих запусков. Доступ к закрытому порталу ЛР3 — через localhost port-forward.

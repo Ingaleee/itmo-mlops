@@ -15,21 +15,21 @@
     "resource_report": "accepted-labs-parked.json"
   },
   "lab_3": {
-    "revision": "adcddde7e90d4f18d4fe9c72eca1c72f40920472",
-    "pipeline": "https://github.com/Ingaleee/itmo-mlops/actions/runs/50894994435",
-    "unit_and_loopback_integration_tests": 64,
+    "revision": "3647342759b060bece74cb7285f3104b0091a305",
+    "pipeline": "https://github.com/Ingaleee/itmo-mlops/actions/runs/50913233497",
+    "unit_and_loopback_integration_tests": 75,
     "native_cpu_controls": "8/8 passed",
     "teaching_manifests": "8/8 CPU answers, MCP, privacy, queue, cancellation and Pod recreation passed on the personal teaching cluster; accepted labs 1/2 are now parked",
-    "cloud_full_control_set": "not passed; current Gemma4 K04 blocked by quota; historical Gemma passed 5/8; historical Codestral K06 incomplete",
+    "cloud_full_control_set": "Five real llm7 answers from Gemma-3. No single cloud-only 8/8 run. Gemma4 K04 returned quota_exceeded.",
     "cloud_credential_on_teaching_cluster": "not installed; cloud path not verified in teaching namespace",
     "pipeline_status": "success",
     "local_linux_kubernetes": "8/8 CPU controls passed; new Pod UID, unchanged weights SHA-256, K01 after restart passed",
     "local_linux_report": "lab3-kubernetes-local.json",
     "local_filtered_runtime_check": "CPU budget exceeded on the workstation, safely returned search_only; full cancellation/filter flow passed in clean CI",
     "images": {
-      "revision": "adcddde7e90d4f18d4fe9c72eca1c72f40920472",
-      "app": "ghcr.io/ingaleee/esolovev-knowledge@sha256:d9013b4ba446dd079693807fabb076551adcb191fa852552c6eaea492042854a",
-      "ollama": "ghcr.io/ingaleee/esolovev-ollama-cpu@sha256:dd42bc66fc0180e6b3f751d12bbdf629656de1438fffd9b98824bb76a05fa498"
+      "revision": "3647342759b060bece74cb7285f3104b0091a305",
+      "app": "ghcr.io/ingaleee/esolovev-knowledge@sha256:d35e74130e665959c6a213fee164fe8d4b2aca5ca28c29c931c3aa392ee80055",
+      "ollama": "ghcr.io/ingaleee/esolovev-ollama-cpu@sha256:90b00dcf4addc5c9ea13ed9bd78558808ac050eb04f92ec46078e6699d9709a9"
     },
     "clean_ci_report": "lab3-kubernetes-ci.json",
     "cpu_admission_cancellation_and_filtered_K01": "passed with the real model in clean CI and personal teaching namespace",
@@ -43,11 +43,15 @@
     "cloud_teaching_network": "credential-free HTTPS request to api.llm7.io failed after 5.3s; ya.ru returned verified TLS HTTP 200",
     "cloud_network_report": "lab3-egress.json",
     "teacher_cpu_acceptance": "accepted as a separate milestone",
-    "teacher_cloud_acceptance": "not accepted",
+    "teacher_cloud_acceptance": "awaiting review",
     "cloud_profile_revision": "adcddde7e90d4f18d4fe9c72eca1c72f40920472",
     "accepted_labs_resource_report": "accepted-labs-parked.json",
     "fault_cloud_to_real_cpu_and_recovery": "passed for 429 and quota; cloud simulator, not llm7",
     "failover_report": "lab3-failover.json",
-    "teaching_runtime_revision": "2ffd239ecf0c14a1abd41d843909a2e626f9cdba"
+    "teaching_runtime_revision": "2ffd239ecf0c14a1abd41d843909a2e626f9cdba",
+    "workstation_report": "lab3-hybrid.json",
+    "workstation_public_questions": "K01-K05 via llm7 Gemma-3. K06-K08 via Ollama during a restored llm7 quota pause across separate trials. Timeouts retained.",
+    "ci_restored_pause": "8/8 public controls on real CPU through the workstation launcher during a synthetic quota pause",
+    "pinned_teaching_privacy_report": "lab3-teaching-privacy.json"
   }
 }

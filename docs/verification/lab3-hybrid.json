@@ -1,0 +1,335 @@
+{
+  "scope": "Separate observations using the original corpus. All attempts shown. No cloud-only 8/8 run or live llm7 recovery is claimed.",
+  "corpus_sha256": "b2f0d318b8cefa1fcdc582c860564dd9ed9a5c2433bce62e20f7cfea596d0a26",
+  "index_generation": "bd874cfa72e986c9",
+  "audit_at_capture": "lab3-teaching-privacy.json",
+  "current_audit": "lab3-privacy.json",
+  "current_prompt_change": "K06 now distinguishes fixed unit price from total cost. Same sources. Final build and all eight public-mode cases are in lab3-kubernetes-ci.json.",
+  "verified_for_generated_answers": [
+    "top five unique ID/version cards",
+    "control facts and valid citation markers",
+    "only cloud_ok cards and fragments",
+    "source hash and token count match independent audit"
+  ],
+  "external_cloud": {
+    "provider": "llm7.io",
+    "model": "gemma-3-27b",
+    "runtime_revision": "2e9c53965dbf2685100f7dc2da5f9e68120bb050",
+    "environment": "workstation portal and MCP",
+    "original_report_including_K06_K07_K08_search_only": "lab3-cloud.json",
+    "answer_field": "controls[].answer in lab3-cloud.json, same id",
+    "verified_cases": [
+      {
+        "id": "K01",
+        "mode": "cloud",
+        "reason": "cloud_available",
+        "latency_ms": 12470,
+        "context_sha256": "fbfb3cc1db456bc4826589efe0ae2841176197f047cc423e27d7cbc2450c9841",
+        "prompt_tokens": 704,
+        "sources_in_citation_order": [
+          "B-01@1.2#s01",
+          "M-05@2.0#s05",
+          "B-01@1.2#s05",
+          "M-05@2.0#s01"
+        ],
+        "ranked_cards": [
+          "B-01@1.2",
+          "M-05@2.0",
+          "B-02@1.2",
+          "A-03@1.1",
+          "P-01@1.4"
+        ]
+      },
+      {
+        "id": "K02",
+        "mode": "cloud",
+        "reason": "cloud_available",
+        "latency_ms": 5022,
+        "context_sha256": "cddeb1d393df8eaea24e9d3d8c2cf0c34b19161c5a8d2189c2b89ab8e7bacff5",
+        "prompt_tokens": 661,
+        "sources_in_citation_order": [
+          "M-05@1.1#s01",
+          "M-05@1.1#s04",
+          "M-05@1.1#s03"
+        ],
+        "ranked_cards": [
+          "M-05@1.1"
+        ]
+      },
+      {
+        "id": "K03",
+        "mode": "cloud",
+        "reason": "cloud_available",
+        "latency_ms": 7401,
+        "context_sha256": "1c2b2da9b3ef6e772a1596e2bfd891075b6c1ba691f9865338a26929f43015e2",
+        "prompt_tokens": 822,
+        "sources_in_citation_order": [
+          "P-05@0.8#s02",
+          "P-01@1.4#s04",
+          "P-05@0.8#s04",
+          "P-01@1.4#s02"
+        ],
+        "ranked_cards": [
+          "P-05@0.8",
+          "M-05@2.0",
+          "S-05@1.2",
+          "P-01@1.4",
+          "O-01@1.2"
+        ]
+      },
+      {
+        "id": "K04",
+        "mode": "cloud",
+        "reason": "cloud_available",
+        "latency_ms": 1099,
+        "context_sha256": "c5ddd2624262955bde45904d4a8d43f807061d8c1ff85ddd0a8801ccad905cf5",
+        "prompt_tokens": 972,
+        "sources_in_citation_order": [
+          "B-06@1.0#s01",
+          "P-02@1.2#s03",
+          "B-06@1.0#s02",
+          "P-02@1.2#s01"
+        ],
+        "ranked_cards": [
+          "B-06@1.0",
+          "P-02@1.2",
+          "P-06@1.1",
+          "B-04@1.1",
+          "P-01@1.4"
+        ]
+      },
+      {
+        "id": "K05",
+        "mode": "cloud",
+        "reason": "cloud_available",
+        "latency_ms": 8302,
+        "context_sha256": "f8b2b3ab3a5b337f5e0fd19d2165c214e96f2885899732e2823680fedc4821c1",
+        "prompt_tokens": 829,
+        "sources_in_citation_order": [
+          "P-03@1.3#s02",
+          "B-05@1.2#s03",
+          "P-03@1.3#s04",
+          "B-05@1.2#s01"
+        ],
+        "ranked_cards": [
+          "P-03@1.3",
+          "B-05@1.2",
+          "P-02@1.2",
+          "B-04@1.1",
+          "B-06@1.0"
+        ]
+      }
+    ]
+  },
+  "provider_pause": {
+    "model": "gemma4:31b",
+    "question": "K04",
+    "original_result": "search_only",
+    "reason": "quota_exceeded",
+    "retry_after_seconds": 87599.0,
+    "context_sha256": "c5ddd2624262955bde45904d4a8d43f807061d8c1ff85ddd0a8801ccad905cf5",
+    "origin": "The deadline was restored from a saved llm7 response. CPU trials ran later during that pause."
+  },
+  "workstation_fallback": {
+    "environment": "Loopback portal with two local k3d Services via kubectl port-forward",
+    "cpu": "Ollama / Qwen3-4B-Instruct-2507 Q4_K_M",
+    "private": false,
+    "verified_ids_across_trials": [
+      "K06",
+      "K07",
+      "K08"
+    ],
+    "trials": [
+      {
+        "cpu_budget_seconds": 165,
+        "revision": "workstation development build preceding c56ffd9",
+        "requested_cases": 3,
+        "all_requested_cases_passed": false,
+        "calls": {
+          "cloud": 0,
+          "ollama": 3
+        },
+        "cases": [
+          {
+            "id": "K06",
+            "mode": "search_only",
+            "reason": "cloud_quota:local_transport",
+            "latency_ms": 162736,
+            "context_sha256": "ddba080f946384598b3244e48dad1753b74e7d2a35a9ba7bf54f917988169304"
+          },
+          {
+            "id": "K07",
+            "mode": "search_only",
+            "reason": "cloud_quota:local_transport",
+            "latency_ms": 162545,
+            "context_sha256": "c46cf1c553ac6e136df68da04296cfd42f798c074a3e45d236631e10ffef9726"
+          },
+          {
+            "id": "K08",
+            "mode": "local",
+            "reason": "cloud_quota",
+            "latency_ms": 46842,
+            "context_sha256": "0c4ae691baa535a0e146056b2d02e115fadd434374c93c421bb135a3164fd6ce",
+            "prompt_tokens": 698,
+            "sources_in_citation_order": [
+              "B-04@1.1#s05",
+              "P-01@1.4#s02",
+              "B-04@1.1#s02",
+              "B-04@1.1#s04"
+            ],
+            "ranked_cards": [
+              "B-04@1.1",
+              "P-01@1.4",
+              "P-03@1.3",
+              "M-05@2.0",
+              "M-03@1.0"
+            ],
+            "answer": "В справочных материалах не указано, до какого числа запланировано добавление групповых видеозвонок. Нет конкретных данных о датах или лимитах. [1][3][4]"
+          }
+        ]
+      },
+      {
+        "cpu_budget_seconds": 180,
+        "revision": "workstation development build preceding c56ffd9",
+        "requested_cases": 4,
+        "all_requested_cases_passed": false,
+        "calls": {
+          "cloud": 0,
+          "ollama": 4
+        },
+        "cases": [
+          {
+            "id": "K04",
+            "mode": "search_only",
+            "reason": "cloud_quota:local_transport",
+            "latency_ms": 177400,
+            "context_sha256": "c5ddd2624262955bde45904d4a8d43f807061d8c1ff85ddd0a8801ccad905cf5"
+          },
+          {
+            "id": "K06",
+            "mode": "local",
+            "reason": "cloud_quota",
+            "latency_ms": 79732,
+            "context_sha256": "ddba080f946384598b3244e48dad1753b74e7d2a35a9ba7bf54f917988169304",
+            "prompt_tokens": 829,
+            "sources_in_citation_order": [
+              "B-05@1.2#s02",
+              "P-03@1.3#s03",
+              "B-05@1.2#s05",
+              "P-03@1.3#s04"
+            ],
+            "ranked_cards": [
+              "B-05@1.2",
+              "A-05@1.2",
+              "P-03@1.3",
+              "B-06@1.0",
+              "O-06@1.1"
+            ],
+            "answer": "При удвоении скачиваний трафик составляет 720 ГБ, стоимость — 4 320 ₽, разница — 2 160 ₽ [1]. Условия не изменены, поддержка и хранение не увеличены. Сценарий соответствует исходным значениям [1]."
+          },
+          {
+            "id": "K07",
+            "mode": "search_only",
+            "reason": "cloud_quota:local_transport",
+            "latency_ms": 177356,
+            "context_sha256": "c46cf1c553ac6e136df68da04296cfd42f798c074a3e45d236631e10ffef9726"
+          },
+          {
+            "id": "K08",
+            "mode": "local",
+            "reason": "cloud_quota",
+            "latency_ms": 112844,
+            "context_sha256": "0c4ae691baa535a0e146056b2d02e115fadd434374c93c421bb135a3164fd6ce",
+            "prompt_tokens": 698,
+            "sources_in_citation_order": [
+              "B-04@1.1#s05",
+              "P-01@1.4#s02",
+              "B-04@1.1#s02",
+              "B-04@1.1#s04"
+            ],
+            "ranked_cards": [
+              "B-04@1.1",
+              "P-01@1.4",
+              "P-03@1.3",
+              "M-05@2.0",
+              "M-03@1.0"
+            ],
+            "answer": "В справочных материалах не указано, до какого числа запланировано добавление групповых видеозвонок. Нет конкретных данных о датах или лимитах. [1][3][4]"
+          }
+        ]
+      },
+      {
+        "cpu_budget_seconds": 360,
+        "revision": "c56ffd9b0393c504534e019b2772fa9ca5f0fa8b",
+        "requested_cases": 4,
+        "all_requested_cases_passed": false,
+        "calls": {
+          "cloud": 0,
+          "ollama": 4
+        },
+        "cases": [
+          {
+            "id": "K04",
+            "mode": "search_only",
+            "reason": "cloud_quota:local_timeout",
+            "latency_ms": 357387,
+            "context_sha256": "c5ddd2624262955bde45904d4a8d43f807061d8c1ff85ddd0a8801ccad905cf5"
+          },
+          {
+            "id": "K06",
+            "mode": "search_only",
+            "reason": "cloud_quota:local_timeout",
+            "latency_ms": 357301,
+            "context_sha256": "ddba080f946384598b3244e48dad1753b74e7d2a35a9ba7bf54f917988169304"
+          },
+          {
+            "id": "K07",
+            "mode": "local",
+            "reason": "cloud_quota",
+            "latency_ms": 318040,
+            "context_sha256": "c46cf1c553ac6e136df68da04296cfd42f798c074a3e45d236631e10ffef9726",
+            "prompt_tokens": 837,
+            "sources_in_citation_order": [
+              "P-04@1.1#s01",
+              "P-01@1.4#s02",
+              "P-04@1.1#s04",
+              "P-01@1.4#s03"
+            ],
+            "ranked_cards": [
+              "P-04@1.1",
+              "P-01@1.4",
+              "P-02@1.2",
+              "B-06@1.0",
+              "B-04@1.1"
+            ],
+            "answer": "iOS не поддерживается на приёмке пилота, Firefox — да, в двух последних стабильных версиях. Поддержка Firefox указана в [3], iOS — в [1]."
+          },
+          {
+            "id": "K08",
+            "mode": "local",
+            "reason": "cloud_quota",
+            "latency_ms": 348823,
+            "context_sha256": "0c4ae691baa535a0e146056b2d02e115fadd434374c93c421bb135a3164fd6ce",
+            "prompt_tokens": 698,
+            "sources_in_citation_order": [
+              "B-04@1.1#s05",
+              "P-01@1.4#s02",
+              "B-04@1.1#s02",
+              "B-04@1.1#s04"
+            ],
+            "ranked_cards": [
+              "B-04@1.1",
+              "P-01@1.4",
+              "P-03@1.3",
+              "M-05@2.0",
+              "M-03@1.0"
+            ],
+            "answer": "В справочных материалах не указано, до какого числа запланировано добавление групповых видеозвонок. Нет конкретных данных о датах или лимитах. [1][3][4]"
+          }
+        ]
+      }
+    ]
+  },
+  "recovery_test": "lab3-failover.json",
+  "recovery_scope": "Simulated cloud with real Kubernetes CPU. The teaching cluster outbound connection to llm7 was not used."
+}

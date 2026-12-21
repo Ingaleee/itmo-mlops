@@ -16,7 +16,7 @@
       "context_sha256": "c5ddd2624262955bde45904d4a8d43f807061d8c1ff85ddd0a8801ccad905cf5",
       "cloud_and_cpu_messages_identical": true,
       "cloud_attempts_before_fallback": 1,
-      "latency_ms": 23549,
+      "latency_ms": 46196,
       "recovered_route": "cloud"
     },
     {
@@ -29,17 +29,17 @@
       "context_sha256": "c5ddd2624262955bde45904d4a8d43f807061d8c1ff85ddd0a8801ccad905cf5",
       "cloud_and_cpu_messages_identical": true,
       "cloud_attempts_before_fallback": 1,
-      "latency_ms": 9776,
+      "latency_ms": 14748,
       "recovered_route": "cloud"
     }
   ],
   "ollama_cpu_verified": true,
-  "revision": "adcddde7e90d4f18d4fe9c72eca1c72f40920472",
-  "pipeline": "https://github.com/Ingaleee/itmo-mlops/actions/runs/50894994435",
+  "revision": "3647342759b060bece74cb7285f3104b0091a305",
+  "pipeline": "https://github.com/Ingaleee/itmo-mlops/actions/runs/50913233497",
   "images": {
-    "revision": "adcddde7e90d4f18d4fe9c72eca1c72f40920472",
-    "app": "ghcr.io/ingaleee/esolovev-knowledge@sha256:d9013b4ba446dd079693807fabb076551adcb191fa852552c6eaea492042854a",
-    "ollama": "ghcr.io/ingaleee/esolovev-ollama-cpu@sha256:dd42bc66fc0180e6b3f751d12bbdf629656de1438fffd9b98824bb76a05fa498"
+    "revision": "3647342759b060bece74cb7285f3104b0091a305",
+    "app": "ghcr.io/ingaleee/esolovev-knowledge@sha256:d35e74130e665959c6a213fee164fe8d4b2aca5ca28c29c931c3aa392ee80055",
+    "ollama": "ghcr.io/ingaleee/esolovev-ollama-cpu@sha256:90b00dcf4addc5c9ea13ed9bd78558808ac050eb04f92ec46078e6699d9709a9"
   },
   "original_closed_corpus_uploaded": false,
   "external_llm7_acceptance": false
