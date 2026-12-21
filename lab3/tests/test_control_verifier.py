@@ -47,6 +47,13 @@ def test_download_delta_does_not_replace_total():
     assert "4320" in verifier.facts("K06", "Дополнительный трафик стоит 2160 ₽ [1]")
 
 
+def test_positive_delta_cannot_be_followed_by_an_unchanged_total():
+    calculation = "Трафик стоит 4 320 ₽, разница 2 160 ₽ [1]. "
+    assert verifier.facts("K06", calculation + "Стоимость не изменяется при тех же ставках [1].")
+    assert verifier.facts("K06", calculation + "Стоимость трафика не меняется [1].")
+    assert not verifier.facts("K06", calculation + "Стоимость хранения не меняется [1].")
+
+
 def test_sample_cannot_be_replaced_with_percentages():
     missing = verifier.facts(
         "K04",

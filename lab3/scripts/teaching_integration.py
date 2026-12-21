@@ -19,6 +19,8 @@ K = ['kubectl', '--kubeconfig', CONFIG, '--request-timeout=20s', '-n', 'itmo-stu
 APP_DIGEST = 'sha256:0cb569d6fb1ef129b409302d37df426405ad6ed2c37be87ae2c689dbee79c83d'
 CPU_DIGEST = 'sha256:85eab8757d5002f264f230ae6139fec8adfcb1621b595030d9a814b40e70ddbc'
 APP = 'docker.io/inga1e/esolovev-knowledge@' + APP_DIGEST
+# The pinned teaching image uses the earlier prompt and its token counts.
+PRIVACY = ROOT / 'docs/verification/lab3-teaching-privacy.json'
 CPU = 'docker.io/inga1e/esolovev-ollama-cpu@' + CPU_DIGEST
 WEIGHTS = '/models/blobs/sha256-3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597'
 OLD = ['esolovev-iris', 'esolovev-search-staging-mlops-search', 'esolovev-search-prod-mlops-search']
@@ -83,7 +85,7 @@ def verify_inside_cluster(after_restart=False):
     payload = {'files': {name: (LAB / 'scripts' / name).read_text(encoding='utf-8')
                          for name in ['verify_portal.py', 'verify_runtime.py']},
                'controls': (LAB / 'control-questions.json').read_text(encoding='utf-8'),
-               'privacy': (ROOT / 'docs/verification/lab3-privacy.json').read_text(encoding='utf-8'),
+               'privacy': PRIVACY.read_text(encoding='utf-8'),
                'after_restart': after_restart,
                'guard': """import json,runpy,sys,traceback
 from pathlib import Path
@@ -246,7 +248,7 @@ try:
     capture('ollama-ps.txt', ['exec', 'deployment/llm-local', '--', 'ollama', 'ps'])
     capture('weights-before.txt', ['exec', 'deployment/llm-local', '--', 'sha256sum', WEIGHTS], timeout=100)
     probe_inside_cluster()
-    privacy = json.loads((ROOT / 'docs/verification/lab3-privacy.json').read_text(encoding='utf-8'))
+    privacy = json.loads(PRIVACY.read_text(encoding='utf-8'))
     assert privacy['status'] == 'passed' and privacy['external_requests'] == 0 and privacy['closed_quote_excluded']
     (OUT / 'privacy.json').write_text(json.dumps(privacy, indent=2) + '\n', encoding='utf-8')
     verify_inside_cluster()

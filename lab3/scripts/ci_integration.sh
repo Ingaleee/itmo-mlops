@@ -62,6 +62,23 @@ python lab3/scripts/verify_real_failover.py \
   --local-base-url http://127.0.0.1:18083/v1 --mcp-url "$MCP_URL" \
   --mcp-token-file "$RUNNER_TEMP/mcp.token" --portal-token-file "$RUNNER_TEMP/portal.token" \
   --output lab3/evidence/kubernetes/real-cpu-failover.json
+# Exercise the workstation launcher and all public questions after a restart.
+# The pause is synthetic. The portal, port forwards, MCP and Ollama are real.
+python - <<'PY'
+import json
+import os
+import time
+from pathlib import Path
+
+temp = Path(os.environ["RUNNER_TEMP"])
+(temp / "quota-simulation.json").write_text(json.dumps({"retry_at": time.time() + 7200}))
+(temp / "fake-cloud.token").write_text("synthetic-offline-probe-no-credentials")
+PY
+python lab3/scripts/hybrid.py --check quota --kubeconfig "$KUBECONFIG" \
+  --mcp-token "$RUNNER_TEMP/mcp.token" --portal-token "$RUNNER_TEMP/portal.token" \
+  --cloud-key "$RUNNER_TEMP/fake-cloud.token" --quota-file "$RUNNER_TEMP/quota-simulation.json" \
+  --privacy-audit lab3/evidence/privacy.json \
+  --output lab3/evidence/kubernetes/simulated-pause.json
 kubectl -n "$namespace" exec deployment/llm-local -- sh -c 'cat /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events /sys/fs/cgroup/cpu.stat' > lab3/evidence/kubernetes/resources-after-generation.txt
 kubectl -n "$namespace" delete pod -l app=llm-local --wait=true
 kubectl -n "$namespace" rollout status deployment/llm-local --timeout=5m

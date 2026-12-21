@@ -115,7 +115,7 @@ async def check_portal(app, args, client_env):
                 "--portal-token-file",
                 str(args.portal_token.resolve()),
                 "--privacy-audit",
-                str(ROOT.parent / "docs/verification/lab3-privacy.json"),
+                str(args.privacy_audit.resolve()),
                 "--output",
                 str(args.output.resolve()),
             ]
@@ -145,6 +145,11 @@ def main():
     parser.add_argument("--port", type=int, default=18081)
     parser.add_argument("--check", choices=["cloud", "quota"])
     parser.add_argument("--cases", nargs="+")
+    parser.add_argument(
+        "--privacy-audit",
+        type=Path,
+        default=ROOT.parent / "docs/verification/lab3-privacy.json",
+    )
     parser.add_argument("--output", type=Path, default=ROOT / "evidence/hybrid.json")
     args = parser.parse_args()
     quota = args.quota_file.resolve()

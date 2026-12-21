@@ -55,6 +55,12 @@ def facts(case, text):
     missing = [pattern for pattern in expected[case] if not re.search(pattern, value)]
     if case == "K06" and re.search(r"46500|6000", value):
         missing.append("Introduced changed support costs despite fixed assumptions")
+    if case == "K06" and re.search(
+        r"\b(?:стоимость|расходы|сумма|затраты)(?:\s+(?:на\s+)?трафик[а]?)?"
+        r"\s+не\s+(?:меня|измен|выраст|увелич|возраст)",
+        value,
+    ):
+        missing.append("Unchanged cost contradicts the positive traffic delta")
     return missing
 
 
