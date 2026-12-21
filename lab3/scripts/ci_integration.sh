@@ -50,6 +50,18 @@ export MCP_SERVICE_TOKEN
   python scripts/verify_portal.py --route local --portal-token-file "$RUNNER_TEMP/portal.token" --output evidence/kubernetes/control-answers.json
   python scripts/verify_runtime.py --portal-token-file "$RUNNER_TEMP/portal.token" --output evidence/kubernetes/queue-and-filter.json
 )
+kubectl -n "$namespace" port-forward --address=127.0.0.1 service/llm-local 18083:11434 > lab3/evidence/kubernetes/model-forward.log 2>&1 &
+model_pid=$!
+trap 'kill "$portal_pid" "$mcp_pid" "$model_pid" 2>/dev/null || true; rm -f "$RUNNER_TEMP/mcp.token" "$RUNNER_TEMP/portal.token"' EXIT
+for attempt in {1..30}; do
+  kill -0 "$model_pid"
+  if curl --fail --silent --max-time 3 http://127.0.0.1:18083/api/ps > /dev/null; then break; fi
+  sleep 1
+done
+python lab3/scripts/verify_real_failover.py \
+  --local-base-url http://127.0.0.1:18083/v1 --mcp-url "$MCP_URL" \
+  --mcp-token-file "$RUNNER_TEMP/mcp.token" --portal-token-file "$RUNNER_TEMP/portal.token" \
+  --output lab3/evidence/kubernetes/real-cpu-failover.json
 kubectl -n "$namespace" exec deployment/llm-local -- sh -c 'cat /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events /sys/fs/cgroup/cpu.stat' > lab3/evidence/kubernetes/resources-after-generation.txt
 kubectl -n "$namespace" delete pod -l app=llm-local --wait=true
 kubectl -n "$namespace" rollout status deployment/llm-local --timeout=5m

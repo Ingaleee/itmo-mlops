@@ -76,7 +76,7 @@ python scripts/check_privacy.py /path/to/corpus.json
 
 | Маршрут | Профиль |
 |---|---|
-| Cloud | llm7.io, codestral-latest в учебном профиле; модель выбирается через CLOUD_MODEL |
+| Cloud | llm7.io, gemma4:31b в учебном профиле; модель выбирается через CLOUD_MODEL. Полная проверка качества ожидает доступной квоты |
 | Local | Ollama 0.40.16, Qwen3-4B-Instruct-2507 GGUF Q4_K_M, CPU, 2 потока |
 | Время | MCP 2 с, cloud 12 с, local с очередью 105 с; HTTP-запрос ограничен 122 с |
 
