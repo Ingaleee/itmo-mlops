@@ -133,13 +133,13 @@
     {
       "url": "https://api.llm7.io/v1/models",
       "error_type": "URLError",
-      "latency_ms": 5258
+      "latency_ms": 5275
     },
     {
       "url": "https://ya.ru",
       "http_status": 200,
       "tls": "verified",
-      "latency_ms": 258
+      "latency_ms": 155
     }
   ],
   "workstation_egress": {
@@ -148,7 +148,9 @@
     "tls": "verified",
     "http_status": 200
   },
-  "current_catalog_change": {
+  "teaching_egress_report": "lab3-egress.json",
+  "teaching_egress_pipeline": "https://github.com/Ingaleee/itmo-mlops/actions/runs/50892529221",
+  "historical_catalog_change": {
     "source": "https://api.llm7.io/v1/models",
     "documentation": "https://docs.llm7.io/guides/models-api",
     "previous_model": {
@@ -163,9 +165,10 @@
       "usage_based_only": false,
       "json_mode": true
     },
-    "paid_model_not_used_after_detection": true
+    "paid_model_not_used_after_detection": true,
+    "scope": "previous catalog snapshot, not current availability"
   },
-  "current_profile_probe": {
+  "previous_profile_probe": {
     "model": "codestral-latest",
     "case": "K06",
     "status": "failed",
@@ -178,9 +181,39 @@
     "latency_ms": 1560,
     "context_sha256": "ddba080f946384598b3244e48dad1753b74e7d2a35a9ba7bf54f917988169304",
     "all_context_cloud_ok": true,
+    "full_control_set_passed": false,
+    "scope": "historical Codestral probe"
+  },
+  "current_catalog_profile": {
+    "id": "gemma4:31b",
+    "usage_based_only": false,
+    "json_mode": true,
+    "reasoning": false,
+    "previous_model": "codestral-latest",
+    "previous_model_present": false,
+    "source": "https://api.llm7.io/v1/models",
+    "catalog_flag_does_not_guarantee_account_allowance": true
+  },
+  "synthetic_credential_probe": {
+    "http_status": 200,
+    "model": "gemma4:31b",
+    "error_type": null,
+    "error_code": null,
+    "retry_after": null,
+    "valid_content": true,
+    "real_corpus_sent": false
+  },
+  "current_profile_probe": {
+    "model": "gemma4:31b",
+    "case": "K04",
+    "status": "blocked",
+    "mode": "search_only",
+    "reason": "cloud_quota:local_transport",
+    "local_runtime_deliberately_unavailable_in_cloud_only_probe": true,
+    "all_context_cloud_ok": true,
     "full_control_set_passed": false
   },
-  "latest_observed_account_quota": {
+  "previous_observed_account_quota": {
     "http_status": 429,
     "type": "insufficient_quota",
     "code": "quota_exceeded",
@@ -188,6 +221,15 @@
     "further_generation_attempts_stopped": true,
     "paid_topup_enabled": false
   },
-  "teaching_egress_report": "lab3-egress.json",
-  "teaching_egress_pipeline": "https://github.com/Ingaleee/itmo-mlops/actions/runs/45373583562"
+  "latest_observed_account_quota": {
+    "reason": "cloud_quota",
+    "retry_after_seconds": 87599.0,
+    "request_body_saved": false,
+    "credentials_saved": false,
+    "confirmed_error_code": "quota_exceeded",
+    "further_generation_attempts_stopped": true,
+    "paid_topup_enabled": false
+  },
+  "scope": "Historical Gemma-3 controls and current Gemma4 quota blocker; not completed external cloud acceptance",
+  "controls_scope": "Historical Gemma-3 run; current profile is reported separately"
 }

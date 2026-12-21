@@ -1,0 +1,26 @@
+{
+  "status": "passed",
+  "namespace": "itmo-student-01",
+  "operation": "scale accepted lab 1 and lab 2 deployments to zero",
+  "deployments": {
+    "esolovev-iris": {
+      "replicas": 0,
+      "ready_replicas": 0
+    },
+    "esolovev-search-staging-mlops-search": {
+      "replicas": 0,
+      "ready_replicas": 0
+    },
+    "esolovev-search-prod-mlops-search": {
+      "replicas": 0,
+      "ready_replicas": 0
+    }
+  },
+  "pod_templates_unchanged": true,
+  "delete_operations_requested": false,
+  "helm_operations_requested": false,
+  "pvc_operations_requested": false,
+  "pipeline": "https://github.com/Ingaleee/itmo-mlops/actions/runs/50893957868",
+  "revision": "ea15e7e55a57931405bf8d8118668919061d67b2",
+  "scope": "accepted labs 1/2 only; lab3 workloads were not modified"
+}

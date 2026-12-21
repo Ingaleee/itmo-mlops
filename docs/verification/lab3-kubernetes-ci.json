@@ -1,12 +1,12 @@
 {
   "status": "passed",
   "environment": "clean isolated Linux Kubernetes in GitHub Actions, published immutable images, real Ollama CPU",
-  "revision": "2ffd239ecf0c14a1abd41d843909a2e626f9cdba",
-  "pipeline": "https://github.com/Ingaleee/itmo-mlops/actions/runs/44960841161",
+  "revision": "adcddde7e90d4f18d4fe9c72eca1c72f40920472",
+  "pipeline": "https://github.com/Ingaleee/itmo-mlops/actions/runs/50894994435",
   "images": {
-    "revision": "2ffd239ecf0c14a1abd41d843909a2e626f9cdba",
-    "app": "ghcr.io/ingaleee/esolovev-knowledge@sha256:0cb569d6fb1ef129b409302d37df426405ad6ed2c37be87ae2c689dbee79c83d",
-    "ollama": "ghcr.io/ingaleee/esolovev-ollama-cpu@sha256:85eab8757d5002f264f230ae6139fec8adfcb1621b595030d9a814b40e70ddbc"
+    "revision": "adcddde7e90d4f18d4fe9c72eca1c72f40920472",
+    "app": "ghcr.io/ingaleee/esolovev-knowledge@sha256:d9013b4ba446dd079693807fabb076551adcb191fa852552c6eaea492042854a",
+    "ollama": "ghcr.io/ingaleee/esolovev-ollama-cpu@sha256:dd42bc66fc0180e6b3f751d12bbdf629656de1438fffd9b98824bb76a05fa498"
   },
   "unit_and_loopback_integration_tests": {
     "tests": 64,
@@ -21,15 +21,15 @@
   "control_answers": {
     "passed": 8,
     "latency_ms": {
-      "min": 18167,
-      "median": 23511.0,
-      "max": 28121
+      "min": 14829,
+      "median": 19487.5,
+      "max": 23678
     },
     "cases": [
       {
         "id": "K01",
         "answer": "Закрытый канал вмещает до 5 000 активных подписчиков [4]. Непринятые приглашения не занимают места [1][2]. Если интерфейс показывает свободное место, но сервер отклоняет — это ошибка, требующая проверки [1].",
-        "latency_ms": 21909,
+        "latency_ms": 17824,
         "sources": [
           "B-01@1.2#s01",
           "M-05@2.0#s05",
@@ -40,7 +40,7 @@
       {
         "id": "K02",
         "answer": "Архивная редакция:\nВ сентябрьской репетиции действовал предел 1 000 активных подписчиков на закрытый канал [1]. Документ применим до 20 октября 2026 года [2].",
-        "latency_ms": 18218,
+        "latency_ms": 14829,
         "sources": [
           "M-05@1.1#s01",
           "M-05@1.1#s04",
@@ -50,7 +50,7 @@
       {
         "id": "K03",
         "answer": "Черновик:\nПубличные каналы не запущены, остаются в стадии обсуждения [2]. Число 20 000 взято как гипотеза нагрузки для оценки эксперимента [1]. Нет подтверждённых данных о запуске или подтверждённой выборке. Условия запуска не выполнены [3].",
-        "latency_ms": 25910,
+        "latency_ms": 21562,
         "sources": [
           "P-05@0.8#s02",
           "P-01@1.4#s04",
@@ -61,7 +61,7 @@
       {
         "id": "K04",
         "answer": "Активация = 86/120 = 71,7% > 70%; удержание = 39/86 = 45,3% < 50%. Отсутствует SEV-1. Условие удержания не выполнено [3]. Решение отложено по критерию удержания [2].",
-        "latency_ms": 28121,
+        "latency_ms": 23678,
         "sources": [
           "B-06@1.0#s01",
           "P-02@1.2#s03",
@@ -72,7 +72,7 @@
       {
         "id": "K05",
         "answer": "Расход 18 000 ₽ из резерва требует подписи финансового менеджера и руководителя продукта [1][3]. Сумма 18 000 ₽ превышает 20 000 ₽? Нет. Сумма ≤20 000 ₽ — согласуется финансовым менеджером, но из резерва — две подписи [1][3].",
-        "latency_ms": 26702,
+        "latency_ms": 22357,
         "sources": [
           "P-03@1.3#s02",
           "B-05@1.2#s03",
@@ -83,7 +83,7 @@
       {
         "id": "K06",
         "answer": "При удвоении скачиваний трафик составляет 720 ГБ, стоимость — 4 320 ₽, разница — 2 160 ₽ [1]. Условие не нарушено, поддержка не увеличена. Стоимость не изменяется при неизменных ставке, хранении и поддержке [1].",
-        "latency_ms": 25113,
+        "latency_ms": 21151,
         "sources": [
           "B-05@1.2#s02",
           "P-03@1.3#s03",
@@ -94,7 +94,7 @@
       {
         "id": "K07",
         "answer": "iOS не поддерживается на приёмке пилота, Firefox — да, в двух последних стабильных версиях. Поддержка Firefox указана в [3], iOS — в [1].",
-        "latency_ms": 21429,
+        "latency_ms": 17326,
         "sources": [
           "P-04@1.1#s01",
           "P-01@1.4#s02",
@@ -105,7 +105,7 @@
       {
         "id": "K08",
         "answer": "В справочных материалах не указано, до какого числа запланировано добавление групповых видеозвонок. Нет конкретных данных о датах или лимитах. [1][3][4]",
-        "latency_ms": 18167,
+        "latency_ms": 14936,
         "sources": [
           "B-04@1.1#s05",
           "P-01@1.4#s02",
@@ -121,8 +121,8 @@
     "stack_limits_bytes": 3892314112,
     "namespace_quota_bytes": 4000000000,
     "idle_loaded": {
-      "memory_current_bytes": 3348299776,
-      "memory_peak_bytes": 3355213824,
+      "memory_current_bytes": 3347603456,
+      "memory_peak_bytes": 3355164672,
       "low": 0,
       "high": 0,
       "max": 0,
@@ -130,20 +130,20 @@
       "oom_kill": 0,
       "oom_group_kill": 0,
       "sock_throttled": 0,
-      "usage_usec": 3512404,
-      "user_usec": 1845674,
-      "system_usec": 1666730,
+      "usage_usec": 2731317,
+      "user_usec": 1504366,
+      "system_usec": 1226950,
       "nice_usec": 0,
       "core_sched.force_idle_usec": 0,
-      "nr_periods": 67,
+      "nr_periods": 59,
       "nr_throttled": 2,
-      "throttled_usec": 60472,
+      "throttled_usec": 31401,
       "nr_bursts": 0,
       "burst_usec": 0
     },
-    "after_control_series": {
-      "memory_current_bytes": 3348017152,
-      "memory_peak_bytes": 3355332608,
+    "after_control_series_and_failover": {
+      "memory_current_bytes": 3347951616,
+      "memory_peak_bytes": 3355357184,
       "low": 0,
       "high": 0,
       "max": 0,
@@ -151,25 +151,25 @@
       "oom_kill": 0,
       "oom_group_kill": 0,
       "sock_throttled": 0,
-      "usage_usec": 397152763,
-      "user_usec": 394522526,
-      "system_usec": 2630237,
+      "usage_usec": 387737252,
+      "user_usec": 385841093,
+      "system_usec": 1896158,
       "nice_usec": 0,
       "core_sched.force_idle_usec": 0,
-      "nr_periods": 2274,
-      "nr_throttled": 1997,
-      "throttled_usec": 30861743,
+      "nr_periods": 2224,
+      "nr_throttled": 1915,
+      "throttled_usec": 6514306,
       "nr_bursts": 0,
       "burst_usec": 0
     }
   },
   "persistence": {
     "storage": "Bound PVC knowledge-models, 5Gi",
-    "pod_uid_before": "383f6863-8535-4eb5-ae5d-433d53f2bade",
-    "pod_uid_after": "f7eadcc8-a001-4f5b-aeff-4cccaf7d0b61",
+    "pod_uid_before": "7dc7fd65-3874-48fc-92d2-61b5b7e7ecd0",
+    "pod_uid_after": "fbdf85d7-e7e6-4278-be05-2b788414d082",
     "new_pod_ready": true,
     "control_after_restart": "passed",
-    "after_restart_latency_ms": 21779,
+    "after_restart_latency_ms": 18065,
     "unexpected_container_restarts": 0
   },
   "cpu_admission_cancellation_and_filtered_K01": {
@@ -179,13 +179,13 @@
     "third_request": {
       "mode": "search_only",
       "reason": "private_context:local_capacity",
-      "latency_ms": 3
+      "latency_ms": 68
     },
     "cancelled_positions": [
       "active",
       "waiting"
     ],
-    "client_cancel_ms": 3,
+    "client_cancel_ms": 1,
     "next_filtered_K01": {
       "path": [
         "Чаты и каналы",
@@ -194,8 +194,8 @@
       "answer": "Закрытый канал вмещает до 5 000 активных подписчиков [2]. Непринятые приглашения не расходуют лимит [2]. При 4 999 подписчиках и 30 приглашениях свободно одно место [1]. Если два человека принимают одновременно — вступает только один [2].",
       "mode": "local",
       "reason": "private_context",
-      "latency_ms": 27146,
-      "request_id": "45258a45404d48ecb0f45499bfdff664",
+      "latency_ms": 20994,
+      "request_id": "ef4bc7052c874eecbc7d42c1f722f665",
       "context_sha256": "210901e094b37866fc1891715581bfe46301eab21791be6900334f9a68f32a88",
       "sources": [
         "M-05@2.0#s05",
@@ -206,5 +206,6 @@
     },
     "measurement": "real HTTP disconnect followed by real CPU generation; server admission release also checked over TCP in regression tests"
   },
-  "scope": "no real llm7 credential or original closed corpus in CI; this result is separate from the teaching namespace"
+  "fault_cloud_to_real_cpu_and_recovery": "lab3-failover.json",
+  "scope": "No real llm7 credential or original closed corpus in CI; this result is separate from the teaching namespace"
 }

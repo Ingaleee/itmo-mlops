@@ -9,35 +9,45 @@
     "search_staging": "passed on personal teaching cluster and Gateway",
     "production_and_rollback": "passed; exact good revision restored after semantic rejection",
     "same_digest": true,
-    "report": "dockerhub-delivery.json"
+    "report": "dockerhub-delivery.json",
+    "teacher_acceptance": "accepted",
+    "current_replicas": "zero; accepted workloads parked without deleting releases or storage",
+    "resource_report": "accepted-labs-parked.json"
   },
   "lab_3": {
-    "revision": "2ffd239ecf0c14a1abd41d843909a2e626f9cdba",
-    "pipeline": "https://github.com/Ingaleee/itmo-mlops/actions/runs/44960841161",
+    "revision": "adcddde7e90d4f18d4fe9c72eca1c72f40920472",
+    "pipeline": "https://github.com/Ingaleee/itmo-mlops/actions/runs/50894994435",
     "unit_and_loopback_integration_tests": 64,
     "native_cpu_controls": "8/8 passed",
-    "teaching_manifests": "8/8 CPU answers, MCP, privacy, queue, cancellation and Pod recreation passed on the personal teaching cluster; replicas zero after acceptance to restore labs 1/2",
-    "cloud_full_control_set": "not passed; historical Gemma K01–K05 passed, model became paid-only; current Codestral K06 incomplete; free account quota_exceeded",
+    "teaching_manifests": "8/8 CPU answers, MCP, privacy, queue, cancellation and Pod recreation passed on the personal teaching cluster; accepted labs 1/2 are now parked",
+    "cloud_full_control_set": "not passed; current Gemma4 K04 blocked by quota; historical Gemma passed 5/8; historical Codestral K06 incomplete",
     "cloud_credential_on_teaching_cluster": "not installed; cloud path not verified in teaching namespace",
     "pipeline_status": "success",
     "local_linux_kubernetes": "8/8 CPU controls passed; new Pod UID, unchanged weights SHA-256, K01 after restart passed",
     "local_linux_report": "lab3-kubernetes-local.json",
     "local_filtered_runtime_check": "CPU budget exceeded on the workstation, safely returned search_only; full cancellation/filter flow passed in clean CI",
     "images": {
-      "revision": "2ffd239ecf0c14a1abd41d843909a2e626f9cdba",
-      "app": "ghcr.io/ingaleee/esolovev-knowledge@sha256:0cb569d6fb1ef129b409302d37df426405ad6ed2c37be87ae2c689dbee79c83d",
-      "ollama": "ghcr.io/ingaleee/esolovev-ollama-cpu@sha256:85eab8757d5002f264f230ae6139fec8adfcb1621b595030d9a814b40e70ddbc"
+      "revision": "adcddde7e90d4f18d4fe9c72eca1c72f40920472",
+      "app": "ghcr.io/ingaleee/esolovev-knowledge@sha256:d9013b4ba446dd079693807fabb076551adcb191fa852552c6eaea492042854a",
+      "ollama": "ghcr.io/ingaleee/esolovev-ollama-cpu@sha256:dd42bc66fc0180e6b3f751d12bbdf629656de1438fffd9b98824bb76a05fa498"
     },
     "clean_ci_report": "lab3-kubernetes-ci.json",
     "cpu_admission_cancellation_and_filtered_K01": "passed with the real model in clean CI and personal teaching namespace",
-    "cloud_model": "codestral-latest",
+    "cloud_model": "gemma4:31b",
     "cloud_report": "lab3-cloud.json",
     "teaching_pipeline": "https://github.com/Ingaleee/itmo-mlops/actions/runs/45368980625",
     "privacy_report": "lab3-privacy.json",
     "teaching_delivery_revision": "94c3d41f22146c980732de9a8865cb0a59960b5d",
     "teaching_cpu_report": "lab3-teaching.json",
-    "labs_1_2_after_cpu_acceptance": "restored 1/1 with unchanged Pod templates; public Iris health and both Search metadata passed",
+    "labs_1_2_after_cpu_acceptance": "historically restored after CPU acceptance; subsequently parked with unchanged Pod templates",
     "cloud_teaching_network": "credential-free HTTPS request to api.llm7.io failed after 5.3s; ya.ru returned verified TLS HTTP 200",
-    "cloud_network_report": "lab3-egress.json"
+    "cloud_network_report": "lab3-egress.json",
+    "teacher_cpu_acceptance": "accepted as a separate milestone",
+    "teacher_cloud_acceptance": "not accepted",
+    "cloud_profile_revision": "adcddde7e90d4f18d4fe9c72eca1c72f40920472",
+    "accepted_labs_resource_report": "accepted-labs-parked.json",
+    "fault_cloud_to_real_cpu_and_recovery": "passed for 429 and quota; cloud simulator, not llm7",
+    "failover_report": "lab3-failover.json",
+    "teaching_runtime_revision": "2ffd239ecf0c14a1abd41d843909a2e626f9cdba"
   }
 }

@@ -19,7 +19,7 @@
 | **02** | **[Runbook Search](lab2/README.md)**<br>Retrieval → quality gate → promotion | 37 тестов, MRR@3 = 0.9375, один digest в staging/production и настоящий rollback | [Условия](lab2/ASSIGNMENT.md) · [Галерея](lab2/DEMO.md) · [Отчёт](docs/verification/lab2.json) |
 | **03** | **[Knowledge Portal](lab3/README.md)**<br>MCP → RAG → Ollama CPU / llm7 | 64 теста, 8/8 CPU-ответов на учебном стенде, очередь, отмена и пересоздание Pod | [Условия](lab3/ASSIGNMENT.md) · [Галерея](lab3/DEMO.md) · [Отчёт](docs/verification/lab3-teaching.json) |
 
-> **Статус ЛР3:** CPU-профиль проверен в учебном Kubernetes. Полный облачный прогон остаётся открытым: исходящий HTTPS к llm7 недоступен, бюджет аккаунта исчерпан, текущая облачная модель не прошла все контрольные условия. Подробности — в [результатах](docs/validation.md#knowledge-portal).
+> **Приёмка:** ЛР1, ЛР2 и CPU-часть ЛР3 приняты. Облачная часть ЛР3 остаётся открытой: исходящий HTTPS к llm7 недоступен, полноценный запрос к текущей модели получил ошибку квоты. Подробности — в [результатах](docs/validation.md#knowledge-portal).
 
 ## Посмотреть реализацию
 
@@ -36,9 +36,10 @@
 |---|---|
 | Iris и Search на учебном стенде | [Pipeline поставки](https://github.com/Ingaleee/itmo-mlops/actions/runs/44913702769) · [Отчёт о deployment и rollback](docs/verification/dockerhub-delivery.json) |
 | Knowledge Portal на CPU, исходный корпус | [Pipeline приёмки](https://github.com/Ingaleee/itmo-mlops/actions/runs/45368980625) · [Ответы, ресурсы и сохранность весов](docs/verification/lab3-teaching.json) |
+| Сбой облака → настоящая CPU-модель → восстановление | [Pipeline проверки](https://github.com/Ingaleee/itmo-mlops/actions/runs/50894994435) · [Отчёт 429 и quota](docs/verification/lab3-failover.json); облачный провайдер здесь синтетический |
 | Все подтверждённые результаты | [Проверки проекта](docs/validation.md) · [Машинный статус](docs/verification/current-delivery.json) |
 
-Первые две работы имеют [Iris API](http://iris.itmo-student-01.mlops.goctf.online/docs), [Search staging](http://search-staging.itmo-student-01.mlops.goctf.online/docs) и [Search production](http://search.itmo-student-01.mlops.goctf.online/docs). Третий профиль запускается отдельно из-за общей квоты памяти; доступ к закрытому порталу — через localhost port-forward.
+Принятые Iris и оба Search остановлены для освобождения квоты ЛР3: replicas равны нулю, Pod templates, Helm-релизы и хранилища сохранены. [Отчёт остановки](docs/verification/accepted-labs-parked.json) относится к текущему профилю; снимки и отчёты поставки сохраняют результаты предыдущих запусков. Доступ к закрытому порталу ЛР3 — через localhost port-forward.
 
 ## Запустить и разобраться
 

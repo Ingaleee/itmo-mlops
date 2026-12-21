@@ -1,0 +1,46 @@
+{
+  "status": "passed",
+  "cloud_provider": "local fault simulator, not llm7",
+  "local_provider": "real Ollama CPU in isolated Kubernetes",
+  "portal_location": "CI runner, loopback only",
+  "mcp_location": "isolated Kubernetes, public acceptance fixture",
+  "real_cloud_key_used": false,
+  "checks": [
+    {
+      "cloud_fault": "429",
+      "fallback_route": "local",
+      "fallback_reason": "cloud_rate_limit",
+      "factual_control": "K04",
+      "missing_facts": [],
+      "answer": "Активация = 86/120 = 71,7% > 70%; удержание = 39/86 = 45,3% < 50%. Отсутствует SEV-1. Условие удержания не выполнено [3]. Решение отложено по критерию удержания [2].",
+      "context_sha256": "c5ddd2624262955bde45904d4a8d43f807061d8c1ff85ddd0a8801ccad905cf5",
+      "cloud_and_cpu_messages_identical": true,
+      "cloud_attempts_before_fallback": 1,
+      "latency_ms": 23549,
+      "recovered_route": "cloud"
+    },
+    {
+      "cloud_fault": "quota",
+      "fallback_route": "local",
+      "fallback_reason": "cloud_quota",
+      "factual_control": "K04",
+      "missing_facts": [],
+      "answer": "Активация = 86/120 = 71,7% > 70%; удержание = 39/86 = 45,3% < 50%. Отсутствует SEV-1. Условие по удержанию не выполнено [3]. Порог по удержанию не достигнут [2]. Решение отложено из-за несоответствия удержания [3].",
+      "context_sha256": "c5ddd2624262955bde45904d4a8d43f807061d8c1ff85ddd0a8801ccad905cf5",
+      "cloud_and_cpu_messages_identical": true,
+      "cloud_attempts_before_fallback": 1,
+      "latency_ms": 9776,
+      "recovered_route": "cloud"
+    }
+  ],
+  "ollama_cpu_verified": true,
+  "revision": "adcddde7e90d4f18d4fe9c72eca1c72f40920472",
+  "pipeline": "https://github.com/Ingaleee/itmo-mlops/actions/runs/50894994435",
+  "images": {
+    "revision": "adcddde7e90d4f18d4fe9c72eca1c72f40920472",
+    "app": "ghcr.io/ingaleee/esolovev-knowledge@sha256:d9013b4ba446dd079693807fabb076551adcb191fa852552c6eaea492042854a",
+    "ollama": "ghcr.io/ingaleee/esolovev-ollama-cpu@sha256:dd42bc66fc0180e6b3f751d12bbdf629656de1438fffd9b98824bb76a05fa498"
+  },
+  "original_closed_corpus_uploaded": false,
+  "external_llm7_acceptance": false
+}
