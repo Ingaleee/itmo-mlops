@@ -1,0 +1,113 @@
+name: "Учебный стенд - освободить квоту ЛР1 и ЛР2"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: esolovev-teaching-cluster-deploy
+  cancel-in-progress: false
+
+env:
+  KUBE_NAMESPACE: itmo-student-01
+
+jobs:
+  park-accepted-labs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment: staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: bash scripts/install_ci_tools.sh
+      - name: Load existing teaching access
+        env: {KUBE_CONFIG_B64: '${{ secrets.KUBE_CONFIG_B64 }}'}
+        run: bash scripts/prepare_kubeconfig.sh
+      - name: Scale only accepted Iris and Search replicas to zero
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          import time
+
+          names = [
+              'esolovev-iris',
+              'esolovev-search-staging-mlops-search',
+              'esolovev-search-prod-mlops-search',
+          ]
+          kubectl = ['kubectl', '--request-timeout=20s', '-n', 'itmo-student-01']
+          output = Path('lab3/evidence/accepted-labs')
+          output.mkdir(parents=True, exist_ok=True)
+
+          def deployments():
+              raw = subprocess.check_output(
+                  kubectl + ['get', 'deployments', *names, '-o', 'json'], timeout=35
+              )
+              return {item['metadata']['name']: item for item in json.loads(raw)['items']}
+
+          def pods_remaining():
+              for name in names:
+                  labels = before[name]['spec']['selector']['matchLabels']
+                  selector = ','.join(key + '=' + value for key, value in labels.items())
+                  raw = subprocess.check_output(
+                      kubectl + ['get', 'pods', '-l', selector, '-o', 'json'], timeout=35
+                  )
+                  if json.loads(raw)['items']:
+                      return True
+              return False
+
+          before = deployments()
+          assert set(before) == set(names)
+          for name in names:
+              subprocess.run(
+                  kubectl + ['scale', 'deployment/' + name, '--replicas=0'],
+                  check=True, timeout=35,
+              )
+
+          deadline = time.monotonic() + 120
+          while True:
+              after = deployments()
+              stopped = all(
+                  item['spec']['replicas'] == 0
+                  and item['status'].get('observedGeneration', 0) >= item['metadata']['generation']
+                  and item['status'].get('replicas', 0) == 0
+                  and item['status'].get('readyReplicas', 0) == 0
+                  for item in after.values()
+              )
+              if stopped and not pods_remaining():
+                  break
+              if time.monotonic() >= deadline:
+                  raise RuntimeError('Accepted labs did not reach zero replicas')
+              time.sleep(3)
+
+          assert all(
+              before[name]['spec']['template'] == after[name]['spec']['template']
+              for name in names
+          )
+          report = {
+              'status': 'passed',
+              'namespace': 'itmo-student-01',
+              'operation': 'scale accepted lab 1 and lab 2 deployments to zero',
+              'deployments': {name: {'replicas': 0, 'ready_replicas': 0} for name in names},
+              'pod_templates_unchanged': True,
+              'delete_operations_requested': False,
+              'helm_operations_requested': False,
+              'pvc_operations_requested': False,
+          }
+          (output / 'parked.json').write_text(json.dumps(report, indent=2) + '\n')
+          with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as summary:
+              summary.write('## Accepted labs parked\n\n')
+              summary.write('Iris and both Search deployments have zero replicas. ')
+              summary.write('Pod templates, Helm releases and model storage were not changed.\n')
+          PY
+      - name: Preserve profile evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: accepted-labs-parked, path: lab3/evidence/accepted-labs/}
+      - name: Remove temporary teaching access
+        if: always()
+        run: rm -f "$RUNNER_TEMP/teaching.kubeconfig" "$RUNNER_TEMP/kubeconfig-validation.json"
