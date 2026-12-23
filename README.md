@@ -17,7 +17,7 @@
 |:--:|---|---|---|
 | **01** | **[Iris Classifier](lab1/README.md)**<br>Модель → HTTP API → Kubernetes | 18 тестов, три класса, валидация ввода и учебный deployment | [Условия](lab1/ASSIGNMENT.md) · [Галерея](lab1/DEMO.md) · [Отчёт](docs/verification/lab1.json) |
 | **02** | **[Runbook Search](lab2/README.md)**<br>Retrieval → quality gate → promotion | 37 тестов, MRR@3 = 0.9375, один digest в staging/production и настоящий rollback | [Условия](lab2/ASSIGNMENT.md) · [Галерея](lab2/DEMO.md) · [Отчёт](docs/verification/lab2.json) |
-| **03** | **[Knowledge Portal](lab3/README.md)**<br>MCP → RAG → GPU / CPU | К01–К08 через GPU ПетрГУ и Ollama CPU. Отдельно проверены llm7, переключение при сбое и возврат после паузы | [GPU](lab3/DEMO.md#gpu-петргу) · [Ответы и источники](docs/verification/lab3-gpu.json) · [Галерея](lab3/DEMO.md#видеообзор) |
+| **03** | **[Knowledge Portal](lab3/README.md)**<br>MCP → RAG → GPU / CPU | К01–К08 через GPU ПетрГУ и Ollama CPU. Отдельно проверены llm7, переключение при сбое и возврат после паузы | [GPU](lab3/DEMO.md#gpu-петргу) · [Учебный запуск](https://github.com/Ingaleee/itmo-mlops/actions/runs/51350313745) · [Ответы и источники](docs/verification/lab3-gpu-teaching.json) · [Галерея](lab3/DEMO.md#видеообзор) |
 
 Для проверки ЛР3 откройте [результаты по восьми вопросам](lab3/DEMO.md#gpu-петргу). У каждого ответа сохранены маршрут, число вызовов, время генерации и ссылки на конкретные разделы документов.
 

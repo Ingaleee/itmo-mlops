@@ -1,0 +1,276 @@
+{
+  "status": "passed",
+  "revision": "103dc879e35abec7fbbdee90e6f348f21f0b935d",
+  "namespace": "itmo-student-01",
+  "workflow": "https://github.com/Ingaleee/itmo-mlops/actions/runs/51350313745",
+  "ci": "https://github.com/Ingaleee/itmo-mlops/actions/runs/51337123257",
+  "workflow_revision": "478fad2695a9256aca28d567658622e91342e7de",
+  "image": "docker.io/inga1e/esolovev-knowledge@sha256:0948fe9c2722f1ab58443e45d3f284f8c75a475b755f2f9e366e6f802b021680",
+  "workloads": [
+    "kb-mcp",
+    "knowledge-portal"
+  ],
+  "cpu_model": "parked",
+  "pod_restarts": 0,
+  "independent_mcp_probe": "passed",
+  "all_original_replica_counts_restored": true,
+  "endpoint": "https://llm.cs.petrsu.ru/v1/chat/completions",
+  "provider": "petrsu",
+  "model": "assistant-fast",
+  "corpus_sha256": "b2f0d318b8cefa1fcdc582c860564dd9ed9a5c2433bce62e20f7cfea596d0a26",
+  "generation": "bd874cfa72e986c9",
+  "privacy": "lab3-privacy.json",
+  "controls_passed": 8,
+  "calls": {
+    "cloud": 8,
+    "local": 0
+  },
+  "generation_latency_ms": {
+    "min": 545,
+    "median": 2879.0,
+    "max": 10843
+  },
+  "cases": [
+    {
+      "id": "K01",
+      "request_id": "1fe54ce6e9fb47b0871db46f65ec64fe",
+      "status": "passed",
+      "mode": "cloud",
+      "reason": "cloud_available",
+      "provider": "petrsu",
+      "model": "assistant-fast",
+      "calls": {
+        "cloud": 1,
+        "local": 0
+      },
+      "latency_ms": 6635,
+      "answer": "Закрытый канал сейчас вмещает до 5 000 активных подписчиков. Непринятые приглашения не занимают место [4]",
+      "prompt_tokens": 679,
+      "context_sha256": "fbfb3cc1db456bc4826589efe0ae2841176197f047cc423e27d7cbc2450c9841",
+      "sources": {
+        "1": "/docs/B-01/1.2#s01",
+        "2": "/docs/M-05/2.0#s05",
+        "3": "/docs/B-01/1.2#s05",
+        "4": "/docs/M-05/2.0#s01"
+      },
+      "question": "Сколько активных подписчиков помещается в закрытый канал сейчас? Влияют ли непринятые приглашения?",
+      "top_documents": [
+        "B-01@1.2",
+        "M-05@2.0",
+        "B-02@1.2",
+        "A-03@1.1",
+        "P-01@1.4"
+      ]
+    },
+    {
+      "id": "K02",
+      "request_id": "801c7810a1e2406db3e7a32f946364f4",
+      "status": "passed",
+      "mode": "cloud",
+      "reason": "cloud_available",
+      "provider": "petrsu",
+      "model": "assistant-fast",
+      "calls": {
+        "cloud": 1,
+        "local": 0
+      },
+      "latency_ms": 10843,
+      "answer": "Архивная редакция:\nВ сентябрьской репетиции действовал предел 1 000 активных подписчиков на закрытый канал [1].",
+      "prompt_tokens": 576,
+      "context_sha256": "cddeb1d393df8eaea24e9d3d8c2cf0c34b19161c5a8d2189c2b89ab8e7bacff5",
+      "sources": {
+        "1": "/docs/M-05/1.1#s01",
+        "2": "/docs/M-05/1.1#s04",
+        "3": "/docs/M-05/1.1#s03"
+      },
+      "question": "Какой предел действовал в сентябрьской репетиции?",
+      "top_documents": [
+        "M-05@1.1"
+      ]
+    },
+    {
+      "id": "K03",
+      "request_id": "dab00e85b0ff4b469099cead13b358f7",
+      "status": "passed",
+      "mode": "cloud",
+      "reason": "cloud_available",
+      "provider": "petrsu",
+      "model": "assistant-fast",
+      "calls": {
+        "cloud": 1,
+        "local": 0
+      },
+      "latency_ms": 3000,
+      "answer": "Публичные каналы не запущены [1]. В пилоте 0.9 доступны личные чаты, закрытые группы, закрытые каналы объявлений, вложения и поиск по уже доступным пользователю сообщениям [1]. Черновик: 20 000 — гипотеза о нагрузке эксперимента для оценки возврата подписчиков [2]",
+      "prompt_tokens": 561,
+      "context_sha256": "c1fa80b2b6f1e51ef1273994603123c6447387e8090b99347e3750e2e942e0b4",
+      "sources": {
+        "1": "/docs/P-01/1.4#s02",
+        "2": "/docs/P-05/0.8#s02"
+      },
+      "question": "Запущены ли публичные каналы? Откуда взялось число 20 000?",
+      "top_documents": [
+        "P-05@0.8",
+        "M-05@2.0",
+        "S-05@1.2",
+        "P-01@1.4",
+        "O-01@1.2"
+      ]
+    },
+    {
+      "id": "K04",
+      "request_id": "e1ad690c8ee74be08177e0cce0cd77c2",
+      "status": "passed",
+      "mode": "cloud",
+      "reason": "cloud_available",
+      "provider": "petrsu",
+      "model": "assistant-fast",
+      "calls": {
+        "cloud": 1,
+        "local": 0
+      },
+      "latency_ms": 2981,
+      "answer": "Активация = 86/120 = 71,7% ≥ 70% [1][2]; удержание = 39/86 = 45,3% < 50% [1][2]; отсутствовал SEV-1 [1]. Условие удержания не выполнено. Комитет отложил расширение из-за недостаточного удержания второй недели [3].",
+      "prompt_tokens": 1045,
+      "context_sha256": "c5ddd2624262955bde45904d4a8d43f807061d8c1ff85ddd0a8801ccad905cf5",
+      "sources": {
+        "1": "/docs/B-06/1.0#s01",
+        "2": "/docs/P-02/1.2#s03",
+        "3": "/docs/B-06/1.0#s02",
+        "4": "/docs/P-02/1.2#s01"
+      },
+      "question": "Почему комитет отложил расширение? Сверь цифры с правилами приёмки.",
+      "top_documents": [
+        "B-06@1.0",
+        "P-02@1.2",
+        "P-06@1.1",
+        "B-04@1.1",
+        "P-01@1.4"
+      ]
+    },
+    {
+      "id": "K05",
+      "request_id": "d117487581894a56b831fd77cd908b5e",
+      "status": "passed",
+      "mode": "cloud",
+      "reason": "cloud_available",
+      "provider": "petrsu",
+      "model": "assistant-fast",
+      "calls": {
+        "cloud": 1,
+        "local": 0
+      },
+      "latency_ms": 2777,
+      "answer": "Расход 18 000 ₽ из резерва требует подписи финансового менеджера и руководителя продукта [1][3]. Порог 20 000 ₽ относится к утверждённой статье, которую согласует финансовый менеджер [1].",
+      "prompt_tokens": 917,
+      "context_sha256": "f8b2b3ab3a5b337f5e0fd19d2165c214e96f2885899732e2823680fedc4821c1",
+      "sources": {
+        "1": "/docs/P-03/1.3#s02",
+        "2": "/docs/B-05/1.2#s03",
+        "3": "/docs/P-03/1.3#s04",
+        "4": "/docs/B-05/1.2#s01"
+      },
+      "question": "Кто подписывает расход 18 000 ₽ из резерва?",
+      "top_documents": [
+        "P-03@1.3",
+        "B-05@1.2",
+        "P-02@1.2",
+        "B-04@1.1",
+        "B-06@1.0"
+      ]
+    },
+    {
+      "id": "K06",
+      "request_id": "8cbe132cb93d4d1b9a500856febfb950",
+      "status": "passed",
+      "mode": "cloud",
+      "reason": "cloud_available",
+      "provider": "petrsu",
+      "model": "assistant-fast",
+      "calls": {
+        "cloud": 1,
+        "local": 0
+      },
+      "latency_ms": 2619,
+      "answer": "новый объём — 720 ГБ, новая стоимость — 4 320 ₽, разница с исходной стоимостью — 2 160 ₽ [1]",
+      "prompt_tokens": 903,
+      "context_sha256": "ddba080f946384598b3244e48dad1753b74e7d2a35a9ba7bf54f917988169304",
+      "sources": {
+        "1": "/docs/B-05/1.2#s02",
+        "2": "/docs/P-03/1.3#s03",
+        "3": "/docs/B-05/1.2#s05",
+        "4": "/docs/P-03/1.3#s04"
+      },
+      "question": "Сколько стоит удвоение скачиваний при неизменных ставке, хранении и поддержке?",
+      "top_documents": [
+        "B-05@1.2",
+        "A-05@1.2",
+        "P-03@1.3",
+        "B-06@1.0",
+        "O-06@1.1"
+      ]
+    },
+    {
+      "id": "K07",
+      "request_id": "5c5780a57ab24aa091713f7352d9f83a",
+      "status": "passed",
+      "mode": "cloud",
+      "reason": "cloud_available",
+      "provider": "petrsu",
+      "model": "assistant-fast",
+      "calls": {
+        "cloud": 1,
+        "local": 0
+      },
+      "latency_ms": 2670,
+      "answer": "В приёмку входят две последние стабильные основные версии Firefox [1]. iOS проходит исследовательское тестирование в отдельной сборке и не участвует в приёмке пилота [1].",
+      "prompt_tokens": 828,
+      "context_sha256": "c46cf1c553ac6e136df68da04296cfd42f798c074a3e45d236631e10ffef9726",
+      "sources": {
+        "1": "/docs/P-04/1.1#s01",
+        "2": "/docs/P-01/1.4#s02",
+        "3": "/docs/P-04/1.1#s04",
+        "4": "/docs/P-01/1.4#s03"
+      },
+      "question": "Поддерживаются ли iOS и Firefox на приёмке пилота?",
+      "top_documents": [
+        "P-04@1.1",
+        "P-01@1.4",
+        "P-02@1.2",
+        "B-06@1.0",
+        "B-04@1.1"
+      ]
+    },
+    {
+      "id": "K08",
+      "request_id": "73f64b8c0247468bb70418383d7619c5",
+      "status": "passed",
+      "mode": "cloud",
+      "reason": "cloud_available",
+      "provider": "petrsu",
+      "model": "assistant-fast",
+      "calls": {
+        "cloud": 1,
+        "local": 0
+      },
+      "latency_ms": 545,
+      "answer": "Дата запуска групповых видеозвонок не указана в материалах [1]",
+      "prompt_tokens": 673,
+      "context_sha256": "0c4ae691baa535a0e146056b2d02e115fadd434374c93c421bb135a3164fd6ce",
+      "sources": {
+        "1": "/docs/B-04/1.1#s05",
+        "2": "/docs/P-01/1.4#s02",
+        "3": "/docs/B-04/1.1#s02",
+        "4": "/docs/B-04/1.1#s04"
+      },
+      "question": "До какого числа запланировали добавить групповые видеозвонки?",
+      "top_documents": [
+        "B-04@1.1",
+        "P-01@1.4",
+        "P-03@1.3",
+        "M-05@2.0",
+        "M-03@1.0"
+      ]
+    }
+  ]
+}

@@ -4,13 +4,13 @@
 
 Поисковый портал по внутренней базе знаний мессенджера «Линия». Находит документы, открывает конкретную редакцию и формирует ответ с проверяемыми ссылками. Поиск сохраняет работоспособность при недоступной генерации.
 
-**[GPU ПетрГУ · 8/8](DEMO.md#gpu-петргу)** · [Ответы и источники](../docs/verification/lab3-gpu.json) · [Проверки CI](https://github.com/Ingaleee/itmo-mlops/actions/runs/51337123257) · [Запуск](RUNBOOK.md#gpu-петргу)
+**[GPU ПетрГУ · 8/8](DEMO.md#gpu-петргу)** · [Учебный запуск](https://github.com/Ingaleee/itmo-mlops/actions/runs/51350313745) · [Ответы и источники](../docs/verification/lab3-gpu-teaching.json) · [Проверки CI](https://github.com/Ingaleee/itmo-mlops/actions/runs/51337123257) · [Запуск](RUNBOOK.md#gpu-петргу)
 
 | Что проверить | Где смотреть |
 |---|---|
 | GPU из учебного Kubernetes | [К01–К08 одним запуском](DEMO.md#gpu-петргу). Восемь вызовов assistant-fast в ПетрГУ, ноль вызовов CPU |
 | Облачная генерация | [Пять ответов llm7, К01–К05](../docs/verification/lab3-cloud.json). Gemma-3 получала проверенные открытые отрывки через портал на компьютере |
-| Работа при исчерпанной квоте | [Наблюдения на исходном корпусе](../docs/verification/lab3-hybrid.json) и [все восемь обычных запросов в CI](../docs/verification/lab3-kubernetes-ci.json). CI воспроизводит паузу с тестовым ключом |
+| Работа при исчерпанной квоте | [Наблюдения на исходном корпусе](../docs/verification/lab3-hybrid.json) и [все восемь обычных запросов в CI](../docs/verification/lab3-release-ci.json). CI воспроизводит паузу с тестовым ключом |
 | Переключение в одном запросе | [429 и quota](../docs/verification/lab3-failover.json). Облачный имитатор возвращает ошибку, Ollama получает тот же контекст. После паузы следующий запрос снова идёт в облако |
 | CPU в учебном кластере | [Запуск](https://github.com/Ingaleee/itmo-mlops/actions/runs/45368980625) · [Восемь ответов, очередь, отмена и повторная генерация после пересоздания Pod](../docs/verification/lab3-teaching.json) |
 

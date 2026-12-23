@@ -15,12 +15,12 @@
     "resource_report": "accepted-labs-parked.json"
   },
   "lab_3": {
-    "revision": "3647342759b060bece74cb7285f3104b0091a305",
-    "pipeline": "https://github.com/Ingaleee/itmo-mlops/actions/runs/50913233497",
-    "unit_and_loopback_integration_tests": 75,
+    "revision": "103dc879e35abec7fbbdee90e6f348f21f0b935d",
+    "pipeline": "https://github.com/Ingaleee/itmo-mlops/actions/runs/51337123257",
+    "unit_and_loopback_integration_tests": 150,
     "native_cpu_controls": "8/8 passed",
     "teaching_manifests": "8/8 CPU answers, MCP, privacy, queue, cancellation and Pod recreation passed on the personal teaching cluster; accepted labs 1/2 are now parked",
-    "gpu_report": "lab3-gpu.json",
+    "gpu_report": "lab3-gpu-teaching.json",
     "gpu_revision": "103dc879e35abec7fbbdee90e6f348f21f0b935d",
     "cloud_full_control_set": "PetrSU assistant-fast: 8/8 controls in one run from the teaching namespace, 8 remote calls and 0 local calls. Separate llm7 profile: five Gemma-3 answers and observed quota_exceeded on Gemma4 K04.",
     "cloud_credential_on_teaching_cluster": "Dedicated short-lived PetrSU Secret for the portal only. The llm7 key stayed on the workstation.",
@@ -29,13 +29,14 @@
     "local_linux_report": "lab3-kubernetes-local.json",
     "local_filtered_runtime_check": "CPU budget exceeded on the workstation, safely returned search_only; full cancellation/filter flow passed in clean CI",
     "images": {
-      "revision": "3647342759b060bece74cb7285f3104b0091a305",
-      "app": "ghcr.io/ingaleee/esolovev-knowledge@sha256:d35e74130e665959c6a213fee164fe8d4b2aca5ca28c29c931c3aa392ee80055",
-      "ollama": "ghcr.io/ingaleee/esolovev-ollama-cpu@sha256:90b00dcf4addc5c9ea13ed9bd78558808ac050eb04f92ec46078e6699d9709a9"
+      "revision": "103dc879e35abec7fbbdee90e6f348f21f0b935d",
+      "app": "ghcr.io/ingaleee/esolovev-knowledge@sha256:0948fe9c2722f1ab58443e45d3f284f8c75a475b755f2f9e366e6f802b021680",
+      "ollama": "ghcr.io/ingaleee/esolovev-ollama-cpu@sha256:6d7324f453eeb15eeb56c7b0ac1e6deed9a4999a856cb20b7279438766040a00"
     },
-    "clean_ci_report": "lab3-kubernetes-ci.json",
+    "clean_ci_report": "lab3-release-ci.json",
     "cpu_admission_cancellation_and_filtered_K01": "passed with the real model in clean CI and personal teaching namespace",
     "cloud_model": "gemma4:31b",
+    "teaching_gpu_model": "assistant-fast",
     "cloud_report": "lab3-cloud.json",
     "teaching_pipeline": "https://github.com/Ingaleee/itmo-mlops/actions/runs/45368980625",
     "privacy_report": "lab3-privacy.json",
@@ -54,6 +55,9 @@
     "workstation_report": "lab3-hybrid.json",
     "workstation_public_questions": "K01-K05 via llm7 Gemma-3. K06-K08 via Ollama during a restored llm7 quota pause across separate trials. Timeouts retained.",
     "ci_restored_pause": "8/8 public controls on real CPU through the workstation launcher during a synthetic quota pause",
-    "pinned_teaching_privacy_report": "lab3-teaching-privacy.json"
+    "pinned_teaching_privacy_report": "lab3-teaching-privacy.json",
+    "gpu_preflight": "lab3-gpu.json",
+    "gpu_pipeline": "https://github.com/Ingaleee/itmo-mlops/actions/runs/51350313745",
+    "delivery_revision": "478fad2695a9256aca28d567658622e91342e7de"
   }
 }

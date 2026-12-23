@@ -1,0 +1,293 @@
+{
+  "status": "passed",
+  "pipeline": "https://github.com/Ingaleee/itmo-mlops/actions/runs/51337123257",
+  "images": {
+    "revision": "103dc879e35abec7fbbdee90e6f348f21f0b935d",
+    "app": "ghcr.io/ingaleee/esolovev-knowledge@sha256:0948fe9c2722f1ab58443e45d3f284f8c75a475b755f2f9e366e6f802b021680",
+    "ollama": "ghcr.io/ingaleee/esolovev-ollama-cpu@sha256:6d7324f453eeb15eeb56c7b0ac1e6deed9a4999a856cb20b7279438766040a00"
+  },
+  "tests": {
+    "tests": 150,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "environment": "isolated Kubernetes, real Ollama CPU, public test corpus with a synthetic replacement for the restricted document",
+  "corpus_sha256": "4cccbe25d4a1fee0a01f1c52b3bace24eb1b120c86b16e1e0d3d5b95fab9fefd",
+  "private_questions": {
+    "passed": 8,
+    "latency_ms": {
+      "minimum": 19363,
+      "median": 27605.5,
+      "maximum": 49602
+    },
+    "reason": "private_context",
+    "queries": [
+      {
+        "id": "K01",
+        "request_id": "7d140616f0d246f2a74e6312729b771f",
+        "latency_ms": 24830,
+        "context_sha256": "fbfb3cc1db456bc4826589efe0ae2841176197f047cc423e27d7cbc2450c9841",
+        "calls": {
+          "cloud": 0,
+          "local": 1
+        }
+      },
+      {
+        "id": "K02",
+        "request_id": "50d8a05822f84c188e66bb430d1bbb98",
+        "latency_ms": 19363,
+        "context_sha256": "cddeb1d393df8eaea24e9d3d8c2cf0c34b19161c5a8d2189c2b89ab8e7bacff5",
+        "calls": {
+          "cloud": 0,
+          "local": 1
+        }
+      },
+      {
+        "id": "K03",
+        "request_id": "e5c5a4b9ba0741dfb6c9a230f0a80ba6",
+        "latency_ms": 24280,
+        "context_sha256": "c1fa80b2b6f1e51ef1273994603123c6447387e8090b99347e3750e2e942e0b4",
+        "calls": {
+          "cloud": 0,
+          "local": 1
+        }
+      },
+      {
+        "id": "K04",
+        "request_id": "0b9ac7ce2de74c269bd5bc077d92c28b",
+        "latency_ms": 49602,
+        "context_sha256": "c5ddd2624262955bde45904d4a8d43f807061d8c1ff85ddd0a8801ccad905cf5",
+        "calls": {
+          "cloud": 0,
+          "local": 1
+        }
+      },
+      {
+        "id": "K05",
+        "request_id": "4fae42179e294a1aac3a2d43d176c8f5",
+        "latency_ms": 38719,
+        "context_sha256": "f8b2b3ab3a5b337f5e0fd19d2165c214e96f2885899732e2823680fedc4821c1",
+        "calls": {
+          "cloud": 0,
+          "local": 1
+        }
+      },
+      {
+        "id": "K06",
+        "request_id": "9bb31136fc2a4d3ba59ad3e0db118ef1",
+        "latency_ms": 31945,
+        "context_sha256": "ddba080f946384598b3244e48dad1753b74e7d2a35a9ba7bf54f917988169304",
+        "calls": {
+          "cloud": 0,
+          "local": 1
+        }
+      },
+      {
+        "id": "K07",
+        "request_id": "9892500d8c744fe19e6360788d4f1a14",
+        "latency_ms": 30381,
+        "context_sha256": "c46cf1c553ac6e136df68da04296cfd42f798c074a3e45d236631e10ffef9726",
+        "calls": {
+          "cloud": 0,
+          "local": 1
+        }
+      },
+      {
+        "id": "K08",
+        "request_id": "397a6f3d2a6c4f1da27b38f303db48a3",
+        "latency_ms": 21134,
+        "context_sha256": "0c4ae691baa535a0e146056b2d02e115fadd434374c93c421bb135a3164fd6ce",
+        "calls": {
+          "cloud": 0,
+          "local": 1
+        }
+      }
+    ]
+  },
+  "public_questions_during_simulated_quota": {
+    "passed": 8,
+    "latency_ms": {
+      "minimum": 19195,
+      "median": 26960.0,
+      "maximum": 49321
+    },
+    "reason": "cloud_quota",
+    "queries": [
+      {
+        "id": "K01",
+        "request_id": "ba78885189704b76ab64caed6dd1b3cd",
+        "latency_ms": 22986,
+        "context_sha256": "fbfb3cc1db456bc4826589efe0ae2841176197f047cc423e27d7cbc2450c9841",
+        "calls": {
+          "cloud": 0,
+          "local": 1
+        }
+      },
+      {
+        "id": "K02",
+        "request_id": "7b38c519ed5b445c85fb2550322cec50",
+        "latency_ms": 19195,
+        "context_sha256": "cddeb1d393df8eaea24e9d3d8c2cf0c34b19161c5a8d2189c2b89ab8e7bacff5",
+        "calls": {
+          "cloud": 0,
+          "local": 1
+        }
+      },
+      {
+        "id": "K03",
+        "request_id": "ca85a64afbf042998ee99069d16c8c74",
+        "latency_ms": 23879,
+        "context_sha256": "c1fa80b2b6f1e51ef1273994603123c6447387e8090b99347e3750e2e942e0b4",
+        "calls": {
+          "cloud": 0,
+          "local": 1
+        }
+      },
+      {
+        "id": "K04",
+        "request_id": "25925fc574ee475188a47889953f99df",
+        "latency_ms": 49321,
+        "context_sha256": "c5ddd2624262955bde45904d4a8d43f807061d8c1ff85ddd0a8801ccad905cf5",
+        "calls": {
+          "cloud": 0,
+          "local": 1
+        }
+      },
+      {
+        "id": "K05",
+        "request_id": "9d48f56bb5974329b2d80fdf1af915d5",
+        "latency_ms": 38117,
+        "context_sha256": "f8b2b3ab3a5b337f5e0fd19d2165c214e96f2885899732e2823680fedc4821c1",
+        "calls": {
+          "cloud": 0,
+          "local": 1
+        }
+      },
+      {
+        "id": "K06",
+        "request_id": "06fb57c3e02d439f825e171b26a3784d",
+        "latency_ms": 31366,
+        "context_sha256": "ddba080f946384598b3244e48dad1753b74e7d2a35a9ba7bf54f917988169304",
+        "calls": {
+          "cloud": 0,
+          "local": 1
+        }
+      },
+      {
+        "id": "K07",
+        "request_id": "3155bb3d1e1b476193c1ce61cd4ee8ec",
+        "latency_ms": 30041,
+        "context_sha256": "c46cf1c553ac6e136df68da04296cfd42f798c074a3e45d236631e10ffef9726",
+        "calls": {
+          "cloud": 0,
+          "local": 1
+        }
+      },
+      {
+        "id": "K08",
+        "request_id": "dca198a4352c4e9887a5a630b474f10c",
+        "latency_ms": 21172,
+        "context_sha256": "0c4ae691baa535a0e146056b2d02e115fadd434374c93c421bb135a3164fd6ce",
+        "calls": {
+          "cloud": 0,
+          "local": 1
+        }
+      }
+    ]
+  },
+  "fault_injection": {
+    "status": "passed",
+    "cloud_provider": "local fault simulator, not llm7",
+    "local_provider": "real Ollama CPU in isolated Kubernetes",
+    "portal_location": "CI runner, loopback only",
+    "mcp_location": "isolated Kubernetes, public acceptance fixture",
+    "real_cloud_key_used": false,
+    "checks": [
+      {
+        "cloud_fault": "429",
+        "fallback_route": "local",
+        "fallback_reason": "cloud_rate_limit",
+        "factual_control": "K04",
+        "missing_facts": [],
+        "answer": "Активация: 86/120 = 71,7% > 70% [1][2]; удержание: 39/86 = 45,3% < 50% [1][2]; отсутствовал SEV-1 [1]. Условие удержания не выполнено. Комитет отложил расширение из-за несоответствия порога удержания второй недели [3][2].",
+        "context_sha256": "c5ddd2624262955bde45904d4a8d43f807061d8c1ff85ddd0a8801ccad905cf5",
+        "cloud_and_cpu_messages_identical": true,
+        "cloud_attempts_before_fallback": 1,
+        "latency_ms": 49257,
+        "recovered_route": "cloud"
+      },
+      {
+        "cloud_fault": "quota",
+        "fallback_route": "local",
+        "fallback_reason": "cloud_quota",
+        "factual_control": "K04",
+        "missing_facts": [],
+        "answer": "Активация: 86/120 = 71,7% > 70% [1][2]; удержание: 39/86 = 45,3% < 50% [1][2]; отсутствовал SEV-1 [1]. Условие удержания не выполнено. Комитет отложил расширение из-за несоответствия порога удержания второй недели [3][2].",
+        "context_sha256": "c5ddd2624262955bde45904d4a8d43f807061d8c1ff85ddd0a8801ccad905cf5",
+        "cloud_and_cpu_messages_identical": true,
+        "cloud_attempts_before_fallback": 1,
+        "latency_ms": 23671,
+        "recovered_route": "cloud"
+      }
+    ],
+    "ollama_cpu_verified": true
+  },
+  "concurrency": {
+    "status": "passed",
+    "active_limit": 1,
+    "waiting_limit": 1,
+    "third_request": {
+      "mode": "search_only",
+      "reason": "private_context:local_capacity",
+      "latency_ms": 2
+    },
+    "cancelled_positions": [
+      "active",
+      "waiting"
+    ],
+    "client_cancel_ms": 1,
+    "next_filtered_K01": {
+      "path": [
+        "Чаты и каналы",
+        "Группы и каналы"
+      ],
+      "answer": "В закрытом канале сейчас помещается до 5 000 активных подписчиков. Непринятые приглашения не расходуют лимит, поэтому они не влияют на количество активных подписчиков [2].",
+      "mode": "local",
+      "reason": "private_context",
+      "latency_ms": 30038,
+      "request_id": "d4adb6cdc8ad4b04a54168adc0264738",
+      "context_sha256": "210901e094b37866fc1891715581bfe46301eab21791be6900334f9a68f32a88",
+      "sources": [
+        "M-05@2.0#s05",
+        "M-05@2.0#s01",
+        "M-05@2.0#s04"
+      ],
+      "missing_facts": []
+    },
+    "measurement": "real HTTP disconnect followed by real CPU generation; server admission release also checked over TCP in regression tests"
+  },
+  "cpu_pod_before": "916516e3-bf79-4b0f-b0cc-96f490a9aa71",
+  "cpu_pod_after": "4e9bf17c-b183-4518-81c6-7290aff2e931",
+  "after_restart": {
+    "passed": 1,
+    "latency_ms": {
+      "minimum": 24662,
+      "median": 24662,
+      "maximum": 24662
+    },
+    "reason": "private_context",
+    "queries": [
+      {
+        "id": "K01",
+        "request_id": "377d7be6c4c84ff1b33ad61cd54e441e",
+        "latency_ms": 24662,
+        "context_sha256": "fbfb3cc1db456bc4826589efe0ae2841176197f047cc423e27d7cbc2450c9841",
+        "calls": {
+          "cloud": 0,
+          "local": 1
+        }
+      }
+    ]
+  }
+}
