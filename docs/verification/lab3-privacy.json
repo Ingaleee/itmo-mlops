@@ -14,7 +14,7 @@
         "M-05@2.0#s01"
       ],
       "all_retrieved_and_selected_sources_cloud_ok": true,
-      "prompt_tokens": 704
+      "prompt_tokens": 679
     },
     {
       "id": "K02",
@@ -26,7 +26,7 @@
         "M-05@1.1#s03"
       ],
       "all_retrieved_and_selected_sources_cloud_ok": true,
-      "prompt_tokens": 661
+      "prompt_tokens": 576
     },
     {
       "id": "K03",
@@ -89,7 +89,7 @@
         "P-01@1.4#s03"
       ],
       "all_retrieved_and_selected_sources_cloud_ok": true,
-      "prompt_tokens": 917
+      "prompt_tokens": 828
     },
     {
       "id": "K08",
@@ -102,7 +102,7 @@
         "B-04@1.1#s04"
       ],
       "all_retrieved_and_selected_sources_cloud_ok": true,
-      "prompt_tokens": 698
+      "prompt_tokens": 673
     }
   ],
   "closed_quote_excluded": true,

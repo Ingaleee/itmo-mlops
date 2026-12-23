@@ -50,6 +50,15 @@ def test_citation_number_is_not_a_platform_version_count():
     assert "две версии" in verifier.facts("K07", answer)
 
 
+def test_passing_main_fact_cannot_hide_a_contradictory_extra_claim():
+    assert verifier.facts(
+        "K01", "5 000. Приглашения не занимают места. Одновременное вступление не допускается [1]."
+    )
+    assert verifier.facts(
+        "K07", "Firefox — одна из двух последних стабильных версий. iOS — отдельная тестовая сборка [1]."
+    )
+
+
 def test_download_delta_does_not_replace_total():
     assert "4320" in verifier.facts("K06", "Дополнительный трафик стоит 2160 ₽ [1]")
 
