@@ -25,7 +25,8 @@ Storage/PVC не ограничены ключами namespace ResourceQuota. Э
 | Профиль | CPU limits | Memory limits |
 |---|---|---|
 | Iris + Search staging + Search production | 600m | 2048Mi |
-| Knowledge Portal: Ollama + MCP + portal | 2200m | 3712Mi |
+| Knowledge Portal · Ollama + MCP + портал | 2200m | 3712Mi |
+| Knowledge Portal · [профиль ПетрГУ](../lab3/RUNBOOK.md#gpu-петргу) с резервной Ollama | 2200m | 3776Mi |
 
 Первые две работы помещаются одновременно. Третий профиль запускается отдельно: все три с полными лимитами превышают квоту памяти. Принятые ЛР1/2 остановлены с сохранением шаблонов, релизов и storage; [отчёт](verification/accepted-labs-parked.json) подтверждает replicas=0. Переключение описано в [RUNBOOK](../lab3/RUNBOOK.md#kubernetes). Общая квота и чужие ресурсы не изменяются.
 

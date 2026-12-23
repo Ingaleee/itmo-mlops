@@ -5,7 +5,7 @@
 [![Iris & Search CI](https://github.com/Ingaleee/itmo-mlops/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Ingaleee/itmo-mlops/actions/workflows/ci-cd.yml)
 [![Teaching delivery](https://github.com/Ingaleee/itmo-mlops/actions/workflows/teaching-deploy.yml/badge.svg)](https://github.com/Ingaleee/itmo-mlops/actions/workflows/teaching-deploy.yml)
 [![Knowledge Portal CI](https://github.com/Ingaleee/itmo-mlops/actions/workflows/lab3.yml/badge.svg)](https://github.com/Ingaleee/itmo-mlops/actions/workflows/lab3.yml)
-[![Knowledge teaching CPU](https://github.com/Ingaleee/itmo-mlops/actions/workflows/lab3-teaching.yml/badge.svg)](https://github.com/Ingaleee/itmo-mlops/actions/workflows/lab3-teaching.yml)
+[![Knowledge Portal · учебный Kubernetes](https://github.com/Ingaleee/itmo-mlops/actions/workflows/lab3-teaching.yml/badge.svg)](https://github.com/Ingaleee/itmo-mlops/actions/workflows/lab3-teaching.yml)
 
 Практические проекты MLOps: классификация Iris, поиск по инженерной базе знаний и RAG-портал с MCP и CPU-моделью. В каждом проекте есть приложение, воспроизводимая сборка, Kubernetes-профиль и доказательства работы.
 
@@ -17,9 +17,9 @@
 |:--:|---|---|---|
 | **01** | **[Iris Classifier](lab1/README.md)**<br>Модель → HTTP API → Kubernetes | 18 тестов, три класса, валидация ввода и учебный deployment | [Условия](lab1/ASSIGNMENT.md) · [Галерея](lab1/DEMO.md) · [Отчёт](docs/verification/lab1.json) |
 | **02** | **[Runbook Search](lab2/README.md)**<br>Retrieval → quality gate → promotion | 37 тестов, MRR@3 = 0.9375, один digest в staging/production и настоящий rollback | [Условия](lab2/ASSIGNMENT.md) · [Галерея](lab2/DEMO.md) · [Отчёт](docs/verification/lab2.json) |
-| **03** | **[Knowledge Portal](lab3/README.md)**<br>MCP → RAG → llm7 / Ollama | 75 тестов, К01–К08 на CPU в учебном кластере, пять ответов llm7 и работа при исчерпанной квоте | [Условия](lab3/ASSIGNMENT.md) · [Маршруты](lab3/DEMO.md#облако-и-резерв) · [Галерея](lab3/DEMO.md#видеообзор) |
+| **03** | **[Knowledge Portal](lab3/README.md)**<br>MCP → RAG → GPU / CPU | К01–К08 через GPU ПетрГУ и Ollama CPU. Отдельно проверены llm7, переключение при сбое и возврат после паузы | [GPU](lab3/DEMO.md#gpu-петргу) · [Ответы и источники](docs/verification/lab3-gpu.json) · [Галерея](lab3/DEMO.md#видеообзор) |
 
-> **ЛР1, ЛР2 и локальная часть ЛР3 приняты.** Для проверки облачной части ЛР3 собраны [ответы с источниками](lab3/DEMO.md#облако-и-резерв) и [результаты проверок](docs/validation.md#knowledge-portal).
+Для проверки ЛР3 откройте [результаты по восьми вопросам](lab3/DEMO.md#gpu-петргу). У каждого ответа сохранены маршрут, число вызовов, время генерации и ссылки на конкретные разделы документов.
 
 ## Посмотреть реализацию
 

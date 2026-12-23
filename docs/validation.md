@@ -64,6 +64,14 @@ Artifact SHA-256: 3001846126ae94dd2da4d715f40fe8b178b25cf8eb4dfb2c3e40f5cce05063
 
 ## Knowledge Portal
 
+### GPU ПетрГУ
+
+[Результаты К01–К08](../lab3/DEMO.md#gpu-петргу) · [JSON](verification/lab3-gpu.json) · [Код](https://github.com/Ingaleee/itmo-mlops/commit/103dc879e35abec7fbbdee90e6f348f21f0b935d) · [CI](https://github.com/Ingaleee/itmo-mlops/actions/runs/51337123257)
+
+Проверка из учебного namespace прошла на исходном корпусе. Для каждого вопроса проверены обязательные редакции среди первых пяти карточек, факты, ссылки на фрагменты, модель и фактическое число вызовов. Портал сверяет SHA-256 выбранного контекста до отправки. Проверяющий повторно вычисляет его по ответу. При подмене фрагмента запрос завершается с HTTP 409 до вызова модели.
+
+### Предыдущие запуски CPU и llm7
+
 [Проверка ЛР3 в GitHub Actions](https://github.com/Ingaleee/itmo-mlops/actions/runs/50913233497) привязана к [ревизии 3647342](https://github.com/Ingaleee/itmo-mlops/commit/3647342759b060bece74cb7285f3104b0091a305). Исходный корпус проверяется на учебном стенде и рабочей станции. В CI закрытая запись заменена синтетической.
 
 | Проверка | Результат |
