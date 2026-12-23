@@ -16,6 +16,10 @@ on:
         description: "Проверить также GPU ПетрГУ через настроенный Secret knowledge-petrsu"
         type: boolean
         default: false
+      gpu_only:
+        description: "Проверить только GPU в уже установленном профиле ПетрГУ. Требует verify_petrsu"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -31,6 +35,7 @@ env:
 
 jobs:
   teaching-cpu:
+    name: ${{ inputs.gpu_only && 'MCP and PetrSU GPU' || 'CPU and selected routes' }}
     if: github.ref == 'refs/heads/main' && github.repository == 'Ingaleee/itmo-mlops'
     runs-on: ubuntu-24.04
     timeout-minutes: 65
@@ -56,6 +61,7 @@ jobs:
         timeout-minutes: 52
         env:
           VERIFY_PETRSU: ${{ inputs.verify_petrsu }}
+          GPU_ONLY: ${{ inputs.gpu_only }}
         run: python -u lab3/scripts/teaching_integration.py
       - name: Recover saved replicas if the verification step was interrupted
         if: always() && steps.acceptance.outcome != 'skipped'
@@ -64,7 +70,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: knowledge-teaching-cpu
+          name: ${{ inputs.gpu_only && 'knowledge-teaching-gpu' || 'knowledge-teaching-cpu' }}
           path: lab3/evidence/teaching/
       - name: Remove temporary kubeconfig
         if: always()

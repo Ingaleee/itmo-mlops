@@ -46,6 +46,21 @@ def test_require_successful_main_build(override):
         release.verify_run({**RUN, **override}, REVISION)
 
 
+@pytest.mark.parametrize("path", [
+    "lab3/app/portal.py", "lab3/scripts/verify_portal.py", "lab3/control-questions.json",
+    "docs/verification/lab3-privacy.json", "lab3/deploy/base.yaml", "lab3/Dockerfile",
+])
+def test_delivery_patch_cannot_change_inputs_or_runtime(monkeypatch, path):
+    files = [".github/workflows/lab3-teaching.yml", "lab3/scripts/teaching_integration.py",
+             "lab3/scripts/teaching_release.py", "lab3/tests/test_teaching.py", "lab3/DEMO.md"]
+    monkeypatch.setattr(release.subprocess, "run", lambda *args, **kwargs: None)
+    monkeypatch.setattr(release.subprocess, "check_output", lambda *args: b"\0".join(p.encode() for p in files))
+    assert release.verify_run(RUN, "b" * 40) == REVISION
+    files.append(path)
+    with pytest.raises(ValueError, match="current code"):
+        release.verify_run(RUN, "b" * 40)
+
+
 def test_require_immutable_verified_artifact(monkeypatch):
     buffer = io.BytesIO()
     with ZipFile(buffer, "w") as archive:

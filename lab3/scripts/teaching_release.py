@@ -34,8 +34,17 @@ def verify_run(run, checkout):
         paths = subprocess.check_output(
             ["git", "diff", "--no-renames", "--name-only", "-z", revision, checkout]
         ).decode().split("\0")
+        # A delivery-only change can reuse the tested images. Keep the application,
+        # question verifier, input corpus audit and Kubernetes definitions pinned.
+        delivery_only = {
+            ".github/workflows/lab3-teaching.yml",
+            "lab3/scripts/teaching_integration.py", "lab3/scripts/teaching_release.py",
+            "lab3/tests/test_teaching.py", "lab3/tests/test_teaching_release.py",
+            "docs/verification/lab3-gpu.json", "docs/verification/current-delivery.json",
+            "docs/verification/lab3-gpu-teaching.json", "docs/verification/lab3-release-ci.json",
+        }
         for path in filter(None, paths):
-            if not re.fullmatch(r"(?:README\.md|lab3/[^/]+\.md|docs/.+\.(?:md|json))", path):
+            if path not in delivery_only and not re.fullmatch(r"README\.md|lab3/[^/]+\.md|docs/.+\.md", path):
                 raise ValueError("Run Knowledge Portal on the current code before deployment")
     return revision
 

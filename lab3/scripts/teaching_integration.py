@@ -345,12 +345,12 @@ def restore_labs(original):
     print('Original replica counts restored; Helm releases and PVC preserved', flush=True)
 
 
-def pod_report(filename, release):
+def pod_report(filename, release, expected=NEW):
     pods = read_resource('pods', '-l', f'{LABEL}={GROUP}')['items']
     details = {}
     for pod in pods:
         name = pod['metadata']['labels']['app']
-        if name not in NEW or name in details or pod['metadata'].get('deletionTimestamp'):
+        if name not in expected or name in details or pod['metadata'].get('deletionTimestamp'):
             raise RuntimeError('Unexpected teaching Pod set')
         image = release['ollama'] if name == 'llm-local' else release['app']
         container, = pod['spec']['containers']
@@ -363,7 +363,7 @@ def pod_report(filename, release):
             'ready': status['ready'], 'restarts': status['restartCount'],
             'resources': container['resources'],
         }
-    if set(details) != set(NEW):
+    if set(details) != set(expected):
         raise RuntimeError('Missing lab 3 Pod')
     save(filename, details)
     return details
@@ -387,6 +387,31 @@ def verify_weights(stage):
     ], timeout=100)
     if observed.split()[0] != sha:
         raise RuntimeError('Unexpected model weights on the teaching PVC')
+
+
+def verify_gpu_only(release):
+    # A separate milestone for the external model. Reuse the installed release
+    # without changing its templates, reserving CPU-model memory or touching PVCs.
+    required = ('kb-mcp', 'knowledge-portal')
+    resources = deployments()
+    for name in required:
+        container, = resources[name]['spec']['template']['spec']['containers']
+        if container['image'] != release['app']:
+            raise RuntimeError(f'Installed image for {name} differs from tested release')
+    scale({name: 1 for name in required})
+    before = pod_report('pods-before.json', release, required)
+    probe_inside_cluster()
+    verify_provider()
+    verify_inside_cluster('cloud')
+    if pod_report('pods-after.json', release, required) != before:
+        raise RuntimeError('Unexpected change of the serving Pods during GPU acceptance')
+    return {
+        **release, 'status': 'passed', 'environment': 'personal teaching Kubernetes',
+        'namespace': 'itmo-student-01', 'mcp': 'passed', 'privacy': 'passed',
+        'cloud': {'status': 'passed', 'provider': 'petrsu', 'model': 'assistant-fast',
+                  'control_answers': len(CONTROLS)},
+        'cpu': {'status': 'not_requested'},
+    }
 
 
 def verify_teaching(release, gpu):
@@ -456,12 +481,15 @@ def main():
         raise RuntimeError('Missing complete privacy audit of the original corpus')
     save('privacy.json', privacy)
     gpu = os.environ.get('VERIFY_PETRSU', 'false').lower() == 'true'
+    gpu_only = os.environ.get('GPU_ONLY', 'false').lower() == 'true'
+    if gpu_only and not gpu:
+        raise RuntimeError('GPU-only acceptance requires verify_petrsu')
     original = snapshot(deployments())
     save('previous-labs.json', original)
     try:
-        if any(original['replicas'][name] for name in OLD):
+        if not gpu_only and any(original['replicas'][name] for name in OLD):
             scale({name: 0 for name in OLD})
-        report = verify_teaching(release, gpu)
+        report = verify_gpu_only(release) if gpu_only else verify_teaching(release, gpu)
     except Exception as error:
         save('failure.json', {'type': type(error).__name__})
         raise

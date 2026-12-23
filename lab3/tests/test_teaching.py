@@ -97,6 +97,31 @@ def test_restore_step_can_resume_after_runner_interrupt(tmp_path, monkeypatch):
     assert restored == [original]
 
 
+@pytest.mark.parametrize("wrong_image", [False, True])
+def test_gpu_only_checks_installed_images_and_never_starts_ollama(monkeypatch, wrong_image):
+    resources = {name: deployment(name) for name in teaching.NEW + teaching.OLD}
+    for name in teaching.NEW:
+        image = "changed" if wrong_image and name == "kb-mcp" else "immutable"
+        resources[name]["spec"]["template"]["spec"] = {"containers": [{"image": image}]}
+    calls = []
+    monkeypatch.setattr(teaching, "deployments", lambda: resources)
+    monkeypatch.setattr(teaching, "scale", lambda counts: calls.append(counts))
+    monkeypatch.setattr(teaching, "pod_report", lambda *args: {"kb-mcp": 1, "knowledge-portal": 1})
+    monkeypatch.setattr(teaching, "probe_inside_cluster", lambda: calls.append("mcp"))
+    monkeypatch.setattr(teaching, "verify_provider", lambda: calls.append("provider"))
+    monkeypatch.setattr(teaching, "verify_inside_cluster", calls.append)
+    release = {"app": "immutable"}
+    if wrong_image:
+        with pytest.raises(RuntimeError, match="image"):
+            teaching.verify_gpu_only(release)
+        assert not calls
+        return
+    result = teaching.verify_gpu_only(release)
+    assert calls == [{"kb-mcp": 1, "knowledge-portal": 1}, "mcp", "provider", "cloud"]
+    assert result["cloud"]["control_answers"] == 8
+    assert result["cpu"]["status"] == "not_requested"
+
+
 def test_dont_replace_running_or_unsettled_workloads():
     resources = {name: deployment(name) for name in teaching.NEW + teaching.OLD}
     resources["llm-local"] = deployment("llm-local", 1)
