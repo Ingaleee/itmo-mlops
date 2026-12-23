@@ -3,7 +3,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 TOKENIZERS_PARALLELISM=false
 WORKDIR /app
 COPY requirements.lock .
 RUN pip install --no-cache-dir -r requirements.lock && pip check
-COPY model/fetch_tokenizer.py model/fetch_model.py model/Modelfile ./model/
+COPY model/ ./model/
 RUN python model/fetch_tokenizer.py
 COPY app ./app
 RUN mkdir /app/artifacts && chown 10001:10001 /app/artifacts

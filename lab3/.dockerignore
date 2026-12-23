@@ -4,7 +4,9 @@
 !app/
 !app/**
 !model/
+model/**
 !model/fetch_tokenizer.py
 !model/fetch_model.py
 !model/Modelfile
+!model/qwen3-tokenizer.json
 **/__pycache__
