@@ -2,17 +2,19 @@
 
 import argparse
 import json
-from pathlib import Path
 import re
 import subprocess
 import tempfile
+from pathlib import Path
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def resources(app_image, ollama_image, local=False, image_pull_secret=None, provider="llm7"):
+def resources(
+    app_image, ollama_image, local=False, image_pull_secret=None, provider="llm7"
+):
     source = (ROOT / "deploy/base.yaml").read_text(encoding="utf-8")
     docs = list(
         yaml.safe_load_all(
@@ -21,14 +23,17 @@ def resources(app_image, ollama_image, local=False, image_pull_secret=None, prov
     )
     if provider not in {"llm7", "petrsu"}:
         raise ValueError("Unsupported remote model provider")
+    pods = {
+        doc["metadata"]["name"]: doc["spec"]["template"]["spec"]
+        for doc in docs
+        if doc["kind"] == "Deployment"
+    }
     if provider == "petrsu":
-        portal = next(
-            doc for doc in docs
-            if doc["kind"] == "Deployment" and doc["metadata"]["name"] == "knowledge-portal"
-        )["spec"]["template"]["spec"]["containers"][0]
+        portal = pods["knowledge-portal"]["containers"][0]
         # A separate, mandatory Secret prevents sending an llm7 key to the course endpoint.
         portal["env"] = [
-            item for item in portal["env"]
+            item
+            for item in portal["env"]
             if not item["name"].startswith("CLOUD_") and item["name"] != "LLM7_API_KEY"
         ] + [
             {"name": "CLOUD_PROVIDER", "value": "petrsu"},
@@ -37,27 +42,28 @@ def resources(app_image, ollama_image, local=False, image_pull_secret=None, prov
             {"name": "CLOUD_TIMEOUT_SECONDS", "value": "90"},
             {
                 "name": "PETRSU_API_KEY",
-                "valueFrom": {"secretKeyRef": {"name": "knowledge-petrsu", "key": "api-key"}},
+                "valueFrom": {
+                    "secretKeyRef": {"name": "knowledge-petrsu", "key": "api-key"}
+                },
             },
         ]
         # Reserve headroom for the in-Pod verifier alongside the portal and tokenizer.
         portal["resources"]["limits"]["memory"] = "320Mi"
+        # PetrSU serves normal traffic. Release the CPU runner between bursts,
+        # retaining the full inference limit and the startup model check.
+        fallback = pods["llm-local"]["containers"][0]
+        fallback["resources"]["requests"]["memory"] = "2048Mi"
+        keep_alive = next(
+            item for item in fallback["env"] if item["name"] == "OLLAMA_KEEP_ALIVE"
+        )
+        keep_alive["value"] = "90s"
     if image_pull_secret:
-        for doc in docs:
-            if doc["kind"] == "Deployment":
-                doc["spec"]["template"]["spec"]["imagePullSecrets"] = [
-                    {"name": image_pull_secret}
-                ]
+        for pod in pods.values():
+            pod["imagePullSecrets"] = [{"name": image_pull_secret}]
     if local:
         docs = [d for d in docs if d["kind"] != "PersistentVolumeClaim"]
-        llm = next(
-            d
-            for d in docs
-            if d["metadata"]["name"] == "llm-local" and d["kind"] == "Deployment"
-        )
-        pod = llm["spec"]["template"]["spec"]
-        # Explicit isolated k3d mount: reuse downloaded public weights without
-        # making another multi-gigabyte copy on a constrained workstation.
+        pod = pods["llm-local"]
+        # Reuse the verified weights on the local k3d volume.
         pod["initContainers"] = pod["initContainers"][1:]
         pod["volumes"][0] = {
             "name": "models",
@@ -99,7 +105,11 @@ def main():
         args.namespace,
     ]
     docs = resources(
-        args.app_image, args.ollama_image, args.local, args.image_pull_secret, args.provider
+        args.app_image,
+        args.ollama_image,
+        args.local,
+        args.image_pull_secret,
+        args.provider,
     )
     with tempfile.TemporaryDirectory(prefix="lab3-manifests-") as temporary:
         manifest = Path(temporary) / "workloads.yaml"

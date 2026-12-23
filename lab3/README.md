@@ -4,6 +4,8 @@
 
 Поисковый портал по внутренней базе знаний мессенджера «Линия». Находит документы, открывает конкретную редакцию и формирует ответ с проверяемыми ссылками. Поиск сохраняет работоспособность при недоступной генерации.
 
+**[Проверить на стенде одной командой](RUNBOOK.md#вход-и-проверка-на-стенде)** · Вход в портал через Secret **knowledge-service**, ключ **portal-token**. Вызовите POST /api/login, затем POST /api/ask с cookie portal_session. Backend получает ключ GPU из **knowledge-petrsu / api-key**.
+
 **[GPU ПетрГУ · 8/8](DEMO.md#gpu-петргу)** · [Учебный запуск](https://github.com/Ingaleee/itmo-mlops/actions/runs/51350313745) · [Ответы и источники](../docs/verification/lab3-gpu-teaching.json) · [Проверки CI](https://github.com/Ingaleee/itmo-mlops/actions/runs/51337123257) · [Запуск](RUNBOOK.md#gpu-петргу)
 
 | Что проверить | Где смотреть |
@@ -107,7 +109,7 @@ pip install -r requirements-dev.txt
 python model/fetch_tokenizer.py
 python -m pytest -q --junitxml=evidence/tests.xml
 python scripts/probe_mcp.py
-python scripts/verify_portal.py --route cloud --portal-token-file /private/portal.token --output evidence/cloud-controls.json
+python scripts/verify_portal.py --route cloud --expected-provider petrsu --expected-model assistant-fast --min-interval 22 --portal-token-file /private/portal.token --output evidence/cloud-controls.json
 python scripts/verify_portal.py --route local --portal-token-file /private/portal.token --output evidence/local-controls.json
 ```
 

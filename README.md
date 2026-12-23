@@ -19,7 +19,7 @@
 | **02** | **[Runbook Search](lab2/README.md)**<br>Retrieval → quality gate → promotion | 37 тестов, MRR@3 = 0.9375, один digest в staging/production и настоящий rollback | [Условия](lab2/ASSIGNMENT.md) · [Галерея](lab2/DEMO.md) · [Отчёт](docs/verification/lab2.json) |
 | **03** | **[Knowledge Portal](lab3/README.md)**<br>MCP → RAG → GPU / CPU | К01–К08 через GPU ПетрГУ и Ollama CPU. Отдельно проверены llm7, переключение при сбое и возврат после паузы | [GPU](lab3/DEMO.md#gpu-петргу) · [Учебный запуск](https://github.com/Ingaleee/itmo-mlops/actions/runs/51350313745) · [Ответы и источники](docs/verification/lab3-gpu-teaching.json) · [Галерея](lab3/DEMO.md#видеообзор) |
 
-Для проверки ЛР3 откройте [результаты по восьми вопросам](lab3/DEMO.md#gpu-петргу). У каждого ответа сохранены маршрут, число вызовов, время генерации и ссылки на конкретные разделы документов.
+**[Проверить ЛР3 на стенде](lab3/RUNBOOK.md#вход-и-проверка-на-стенде)** · Вход через knowledge-service / portal-token. Пример выполняет вход и запрос К01 в одной сессии. [Результаты по восьми вопросам](lab3/DEMO.md#gpu-петргу) содержат маршрут, число вызовов, время генерации и ссылки на разделы документов.
 
 ## Посмотреть реализацию
 

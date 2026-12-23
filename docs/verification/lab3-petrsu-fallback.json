@@ -1,0 +1,64 @@
+{
+  "namespace": "itmo-student-01",
+  "scenario": "K01",
+  "private": false,
+  "context_sha256": "fbfb3cc1db456bc4826589efe0ae2841176197f047cc423e27d7cbc2450c9841",
+  "source": "M-05@2.0",
+  "control": "three remote requests in a rolling 60-second window, then local fallback and recovery",
+  "limit_enforced_by": "knowledge-portal",
+  "remote_http_429": false,
+  "app_image": "docker.io/inga1e/esolovev-knowledge@sha256:0948fe9c2722f1ab58443e45d3f284f8c75a475b755f2f9e366e6f802b021680",
+  "ollama_image": "docker.io/inga1e/esolovev-ollama-cpu@sha256:6d7324f453eeb15eeb56c7b0ac1e6deed9a4999a856cb20b7279438766040a00",
+  "generation_events": [
+    {
+      "request_id": "b35bb9db410e4b8882e5a6afa61f996e",
+      "route": "cloud",
+      "reason": "cloud_available",
+      "provider": "petrsu",
+      "latency_ms": 828,
+      "cloud_calls": 1,
+      "local_calls": 0
+    },
+    {
+      "request_id": "f1a2c7d5255c464a8d306784a9ddf0cd",
+      "route": "cloud",
+      "reason": "cloud_available",
+      "provider": "petrsu",
+      "latency_ms": 765,
+      "cloud_calls": 1,
+      "local_calls": 0
+    },
+    {
+      "request_id": "453a5d77d17b46979f882e9f441ec7a1",
+      "route": "cloud",
+      "reason": "cloud_available",
+      "provider": "petrsu",
+      "latency_ms": 550,
+      "cloud_calls": 1,
+      "local_calls": 0
+    },
+    {
+      "request_id": "8ee67781c1b74bf996d581fb058d0d2e",
+      "route": "local",
+      "reason": "cloud_rpm_limit",
+      "provider": "ollama",
+      "latency_ms": 66049,
+      "cloud_calls": 0,
+      "local_calls": 1
+    },
+    {
+      "request_id": "bcd7f2ad4b20411a8b824e3c0b19e053",
+      "route": "cloud",
+      "reason": "cloud_available",
+      "provider": "petrsu",
+      "latency_ms": 1557,
+      "cloud_calls": 1,
+      "local_calls": 0
+    }
+  ],
+  "context_matches_audit": 5,
+  "facts_passed": 5,
+  "citations_passed": 5,
+  "ollama_memory_peak_bytes": 3085639680,
+  "ollama_oom_kill": 0
+}

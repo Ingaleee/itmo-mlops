@@ -2,6 +2,56 @@
 
 [Описание](README.md) · [Ресурсы кластера](../docs/teaching-cluster.md)
 
+## Вход и проверка на стенде
+
+В namespace **itmo-student-01** портал принимает токен через **POST /api/login** в теле JSON `{"token":"<токен портала>"}`. Сохраните cookie **portal_session** из ответа и вызовите **POST /api/ask** в той же сессии. Заголовок Authorization и параметр token у /api/ask не используются.
+
+| Для чего | Kubernetes Secret | Ключ | Переменная в контейнере |
+|---|---|---|---|
+| Вход в портал | **knowledge-service** | **portal-token** | PORTAL_ACCESS_TOKEN |
+| Портал → MCP | knowledge-service | mcp-token | MCP_SERVICE_TOKEN |
+| Портал → GPU ПетрГУ | **knowledge-petrsu** | **api-key** | PETRSU_API_KEY |
+
+### Проверка К01 одной командой
+
+Выполните блок в Bash на машине с kubectl и доступом к учебному кластеру. Нужен доступ к pods/exec в своём namespace. Команда работает в запущенном портале, читает токен внутри контейнера и не печатает токен или cookie. Ключ ПетрГУ использует только backend.
+
+```bash
+kubectl -n itmo-student-01 exec -i deployment/knowledge-portal -- python - <<'PY'
+import os
+import httpx
+
+question = {
+    "query": "Сколько активных подписчиков помещается в закрытый канал сейчас? Влияют ли непринятые приглашения?",
+    "statuses": ["Действует"],
+    "private": False,
+}
+headers = {"X-Expected-Context-SHA256": "fbfb3cc1db456bc4826589efe0ae2841176197f047cc423e27d7cbc2450c9841"}
+with httpx.Client(base_url="http://127.0.0.1:8000", timeout=220, trust_env=False) as portal:
+    login = portal.post("/api/login", json={"token": os.environ["PORTAL_ACCESS_TOKEN"]})
+    login.raise_for_status()
+    result = portal.post("/api/ask", json=question, headers=headers)
+    result.raise_for_status()
+    data = result.json()
+    print({k: data[k] for k in ("mode", "provider", "model", "reason", "calls", "latency_ms")})
+    print(data["answer"])
+    if not data["answer"] or data["mode"] == "search_only":
+        raise SystemExit("Нет ответа модели")
+PY
+```
+
+Для К01 ожидается лимит 5000 активных подписчиков. Непринятые приглашения места не занимают. Заголовок фиксирует [проверенный контекст К01](../docs/verification/lab3-privacy.json). При изменении контекста сервер вернёт 409 до вызова модели.
+
+| Сценарий | Что проверить в ответе |
+|---|---|
+| Обычный запрос, ключ действует, лимит свободен | mode=cloud, provider=petrsu, model=assistant-fast, calls.cloud=1, calls.local=0 |
+| Резерв при трёх уже отправленных запросах за минуту | При private=False следующий запрос получает mode=local, provider=ollama, reason=cloud_rpm_limit, calls.cloud=0, calls.local=1 |
+| Проверка CPU без обращения в ПетрГУ | Поменяйте private на True. Ожидаются mode=local, reason=private_context, calls.local=1. Это проверяет CPU отдельно от переключения |
+
+[Результаты переключения ПетрГУ → Ollama → ПетрГУ](DEMO.md#переключение-с-петргу-на-ollama) включают время и число вызовов для каждого запроса.
+
+Для автоматического перехода на CPU нужны три готовых Deployment - knowledge-portal, kb-mcp и llm-local. После освобождения лимита следующий обычный запрос снова может уйти в ПетрГУ. При истёкшем ключе обновите knowledge-petrsu и перезапустите knowledge-portal, чтобы контейнер прочитал новое значение. Не публикуйте значения секретов и cookie.
+
 ## Подготовка
 
 Python 3.12, отдельное окружение, `pip install -r requirements-dev.txt`. Команды выполняются из `lab3`:
@@ -93,10 +143,10 @@ python scripts/hybrid.py @profileArgs
 
 | Deployment | CPU requests / limits | Memory requests / limits |
 |---|---|---|
-| llm-local | 1000m / 1800m | 2560Mi / 3200Mi |
+| llm-local | 1000m / 1800m | 2560Mi / 3200Mi, с ПетрГУ 2048Mi / 3200Mi |
 | kb-mcp | 100m / 200m | 128Mi / 256Mi |
-| knowledge-portal | 100m / 200m | 128Mi / 256Mi |
-| Всего limits | 2200m | 3712Mi = 3 892 314 112 байт |
+| knowledge-portal | 100m / 200m | 128Mi / 256Mi, с ПетрГУ 128Mi / 320Mi |
+| Всего | 1200m / 2200m | 2816Mi / 3712Mi, с ПетрГУ 2304Mi / 3776Mi |
 
 Сумма ниже quota 2600m / 4G. Полные профили всех лабораторных одновременно не помещаются в память квоты. Принятые ЛР1/2 оставляются с replicas=0; шаблоны, Helm history и storage сохраняются. Ручной [workflow освобождения квоты](../.github/workflows/park-accepted-labs.yml) проверяет отсутствие их Pod. CPU acceptance временно сохраняет и восстанавливает фактическое исходное число реплик, включая ноль. После демонстрации остановите профиль ЛР3, если постоянная работа не требуется. Namespace, квота и чужие ресурсы не удаляются.
 
@@ -123,7 +173,7 @@ python scripts/deploy.py --kubeconfig /private/student.kubeconfig \
 
 PVC knowledge-models хранит веса и manifest Ollama. Init containers проверяют SHA, регистрируют модель и проверяют её чтение до read-only монтажа в основном контейнере. OLLAMA_NOPRUNE предотвращает удаление ещё не зарегистрированного GGUF при первом старте. MCP получает корпус из Secret и строит индекс. Recreate не требует дополнительного Pod.
 
-Startup probe [предзагружает модель](https://docs.ollama.com/faq#how-can-i-preload-a-model-into-ollama-to-get-faster-response-times) штатной командой Ollama; холодная загрузка завершается до готовности Pod. OLLAMA_KEEP_ALIVE=-1 удерживает единственную модель в выделенном сервисе. LLAMA_ARG_CACHE_RAM=0 отключает RAM-кеш завершённых промптов в llama-server: его стандартный предел 8 ГиБ несовместим с квотой этого профиля. Контекст активного запроса остаётся 2048 токенов. Измерения выполняются на серии разных вопросов, чтобы обнаружить накопление памяти.
+Startup probe [предзагружает модель](https://docs.ollama.com/faq#how-can-i-preload-a-model-into-ollama-to-get-faster-response-times) до готовности Pod. Базовый профиль удерживает модель в памяти. В профиле ПетрГУ Ollama выгружает модель через 90 с бездействия и загружает с тома при следующем обращении к CPU. Pod остаётся запущенным. Во время генерации потребление может превышать запрос 2048Mi вплоть до лимита 3200Mi. LLAMA_ARG_CACHE_RAM=0 отключает кеш завершённых промптов. Контекст активного запроса составляет 2048 токенов.
 
 4. Откройте портал через localhost:
 
