@@ -12,13 +12,36 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def resources(app_image, ollama_image, local=False, image_pull_secret=None):
+def resources(app_image, ollama_image, local=False, image_pull_secret=None, provider="llm7"):
     source = (ROOT / "deploy/base.yaml").read_text(encoding="utf-8")
     docs = list(
         yaml.safe_load_all(
             source.replace("APP_IMAGE", app_image).replace("OLLAMA_IMAGE", ollama_image)
         )
     )
+    if provider not in {"llm7", "petrsu"}:
+        raise ValueError("Unsupported remote model provider")
+    if provider == "petrsu":
+        portal = next(
+            doc for doc in docs
+            if doc["kind"] == "Deployment" and doc["metadata"]["name"] == "knowledge-portal"
+        )["spec"]["template"]["spec"]["containers"][0]
+        # A separate, mandatory Secret prevents sending an llm7 key to the course endpoint.
+        portal["env"] = [
+            item for item in portal["env"]
+            if not item["name"].startswith("CLOUD_") and item["name"] != "LLM7_API_KEY"
+        ] + [
+            {"name": "CLOUD_PROVIDER", "value": "petrsu"},
+            {"name": "CLOUD_BASE_URL", "value": "https://llm.cs.petrsu.ru/v1"},
+            {"name": "CLOUD_MODEL", "value": "assistant-fast"},
+            {"name": "CLOUD_TIMEOUT_SECONDS", "value": "90"},
+            {
+                "name": "PETRSU_API_KEY",
+                "valueFrom": {"secretKeyRef": {"name": "knowledge-petrsu", "key": "api-key"}},
+            },
+        ]
+        # Reserve headroom for the in-Pod verifier alongside the portal and tokenizer.
+        portal["resources"]["limits"]["memory"] = "320Mi"
     if image_pull_secret:
         for doc in docs:
             if doc["kind"] == "Deployment":
@@ -57,6 +80,7 @@ def main():
     p.add_argument("--ollama-image", required=True)
     p.add_argument("--local", action="store_true")
     p.add_argument("--image-pull-secret")
+    p.add_argument("--provider", choices=("llm7", "petrsu"), default="llm7")
     p.add_argument("--apply", action="store_true")
     args = p.parse_args()
     if args.namespace != "itmo-student-01":
@@ -75,7 +99,7 @@ def main():
         args.namespace,
     ]
     docs = resources(
-        args.app_image, args.ollama_image, args.local, args.image_pull_secret
+        args.app_image, args.ollama_image, args.local, args.image_pull_secret, args.provider
     )
     with tempfile.TemporaryDirectory(prefix="lab3-manifests-") as temporary:
         manifest = Path(temporary) / "workloads.yaml"
@@ -104,6 +128,7 @@ def main():
             {
                 "namespace": args.namespace,
                 "profile": "local-k3d" if args.local else "teaching",
+                "provider": args.provider,
                 "result": "applied" if args.apply else "server-dry-run",
             }
         )

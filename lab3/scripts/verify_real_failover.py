@@ -95,7 +95,10 @@ def main():
         cloud_url = f'http://127.0.0.1:{free_port()}'
         portal_url = f'http://127.0.0.1:{free_port()}'
         env = os.environ.copy()
+        env.pop("PETRSU_API_KEY", None)
+        env.pop("CLOUD_QUOTA_FILE", None)
         env.update(
+            CLOUD_PROVIDER="llm7",
             MCP_URL=args.mcp_url,
             MCP_SERVICE_TOKEN=args.mcp_token_file.read_text().strip(),
             PORTAL_ACCESS_TOKEN=args.portal_token_file.read_text().strip(),

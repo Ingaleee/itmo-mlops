@@ -1,6 +1,8 @@
-"""Run the existing CPU acceptance on the teaching cluster, restoring labs 1/2."""
-import hashlib
+"""Verify the selected teaching profile, then restore the exact previous replica counts."""
+
+import argparse
 import base64
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -13,48 +15,51 @@ import zlib
 ROOT = Path(__file__).resolve().parents[2]
 LAB = ROOT / 'lab3'
 OUT = ROOT / 'lab3/evidence/teaching'
-OUT.mkdir(parents=True, exist_ok=True)
-CONFIG = os.environ['KUBECONFIG']
-K = ['kubectl', '--kubeconfig', CONFIG, '--request-timeout=20s', '-n', 'itmo-student-01']
-APP_DIGEST = 'sha256:0cb569d6fb1ef129b409302d37df426405ad6ed2c37be87ae2c689dbee79c83d'
-CPU_DIGEST = 'sha256:85eab8757d5002f264f230ae6139fec8adfcb1621b595030d9a814b40e70ddbc'
-APP = 'docker.io/inga1e/esolovev-knowledge@' + APP_DIGEST
-# The pinned teaching image uses the earlier prompt and its token counts.
-PRIVACY = ROOT / 'docs/verification/lab3-teaching-privacy.json'
-CPU = 'docker.io/inga1e/esolovev-ollama-cpu@' + CPU_DIGEST
-WEIGHTS = '/models/blobs/sha256-3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597'
+K = ['kubectl', '--request-timeout=20s', '-n', 'itmo-student-01']
+PRIVACY = ROOT / 'docs/verification/lab3-privacy.json'
 OLD = ['esolovev-iris', 'esolovev-search-staging-mlops-search', 'esolovev-search-prod-mlops-search']
 NEW = ['kb-mcp', 'knowledge-portal', 'llm-local']
-env = os.environ.copy()
-env['PYTHONUTF8'] = '1'
-restore = {}
+LABEL = 'app.kubernetes.io/part-of'
+GROUP = 'esolovev-knowledge'
+CONTROLS = [f'K{i:02}' for i in range(1, 9)]
 
 
-def run(args, *, cwd=ROOT, timeout=90, output=None, task_env=env):
-    if output:
-        with (OUT / output).open('w', encoding='utf-8') as stream:
-            return subprocess.run(args, cwd=cwd, env=task_env, check=True, timeout=timeout,
-                                  stdout=stream, stderr=subprocess.STDOUT)
-    return subprocess.run(args, cwd=cwd, env=task_env, check=True, timeout=timeout)
+def run(args, *, timeout=90):
+    subprocess.run(args, cwd=ROOT, check=True, timeout=timeout)
 
 
 def capture(name, args, timeout=50):
-    return run(K + args, output=name, timeout=timeout)
+    output = subprocess.check_output(K + args, timeout=timeout)
+    (OUT / name).write_bytes(output)
+    return output.decode('utf-8')
 
 
 def read_resource(kind, *names):
     return json.loads(subprocess.check_output(K + ['get', kind, *names, '-o', 'json'], timeout=40))
 
 
-def verify_mirrors():
-    for name, digest in [('knowledge', APP_DIGEST), ('ollama-cpu', CPU_DIGEST)]:
-        for registry in ['ghcr.io/ingaleee', 'docker.io/inga1e']:
-            image = registry + '/esolovev-' + name + '@' + digest
-            raw = subprocess.check_output(['docker', 'buildx', 'imagetools', 'inspect', '--raw', image], timeout=60)
-            assert 'sha256:' + hashlib.sha256(raw).hexdigest() == digest, 'OCI mirror mismatch'
-    (OUT / 'mirrors.json').write_text(json.dumps({'status': 'passed', 'app': APP, 'ollama': CPU,
-                                                 'manifests_identical': True}, indent=2) + '\n')
-    print('Both lab 3 mirrors match the exact published CI release', flush=True)
+def save(name, value):
+    target = OUT / name
+    temporary = target.with_suffix('.tmp')
+    temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    temporary.replace(target)
+
+
+def verify_provider():
+    # Validate the portal container environment. Only a boolean leaves the Pod.
+    check = '''import os
+print(all((
+    os.getenv("CLOUD_PROVIDER") == "petrsu",
+    os.getenv("CLOUD_BASE_URL") == "https://llm.cs.petrsu.ru/v1",
+    os.getenv("CLOUD_MODEL") == "assistant-fast",
+    bool(os.getenv("PETRSU_API_KEY", "").strip()),
+    not os.getenv("LLM7_API_KEY"),
+)))'''
+    value = subprocess.check_output(
+        K + ['exec', 'deployment/knowledge-portal', '--', 'python', '-c', check], timeout=45
+    )
+    if value.strip() != b'True':
+        raise RuntimeError('PetrSU profile or knowledge-petrsu is missing')
 
 
 def probe_inside_cluster():
@@ -75,18 +80,45 @@ print('MCP_ACCEPTANCE_REPORT='+Path('evidence/mcp.json').read_text(encoding='utf
     raw = subprocess.check_output(K + ['exec', '-i', 'deployment/knowledge-portal', '--', 'python', '-c', runner],
                                   input=json.dumps(payload).encode('utf-8'), timeout=150)
     report = json.loads(raw.decode('utf-8').rsplit('MCP_ACCEPTANCE_REPORT=', 1)[1])
-    assert report['status'] == 'passed' and len(report['controls']) == 8
-    (OUT / 'mcp.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    if report['status'] != 'passed' or [c['id'] for c in report['controls']] != CONTROLS:
+        raise RuntimeError('Incomplete MCP acceptance report')
+    save('mcp.json', report)
     print('Independent real MCP client passed all controls inside the teaching cluster', flush=True)
 
 
-def verify_inside_cluster(after_restart=False):
+def checks(phase):
+    output = {
+        'cloud': 'cloud-answers.json',
+        'cpu': 'control-answers.json',
+        'restart': 'after-restart.json',
+    }[phase]
+    common = ['--base-url', 'http://127.0.0.1:8000', '--portal-token-file', 'portal.token']
+    route = 'cloud' if phase == 'cloud' else 'local'
+    controls = ['verify_portal.py', *common, '--route', route, '--output', output,
+                '--privacy-audit', 'evidence/privacy.json']
+    commands = [controls]
+    reports = [output, 'verification-stage.json']
+    if phase == 'cloud':
+        controls.extend(['--expected-provider', 'petrsu', '--expected-model', 'assistant-fast',
+                         '--min-interval', '22'])
+    elif phase == 'restart':
+        controls.extend(['--cases', 'K01'])
+    else:
+        commands.append(['verify_runtime.py', *common, '--output', 'queue-and-filter.json'])
+        reports.append('queue-and-filter.json')
+    return commands, reports
+
+
+def verify_inside_cluster(phase):
     """Keep long-running HTTP verification alive when the operator tunnel drops."""
+    commands, reports = checks(phase)
+    directory = '/tmp/teaching-acceptance/' + phase
     payload = {'files': {name: (LAB / 'scripts' / name).read_text(encoding='utf-8')
                          for name in ['verify_portal.py', 'verify_runtime.py']},
                'controls': (LAB / 'control-questions.json').read_text(encoding='utf-8'),
                'privacy': PRIVACY.read_text(encoding='utf-8'),
-               'after_restart': after_restart,
+               'directory': directory,
+               'commands': commands,
                'guard': """import json,runpy,sys,traceback
 from pathlib import Path
 sys.argv=sys.argv[1:]
@@ -106,7 +138,7 @@ result={'status':'failed'}
 try:
  for command in json.loads((d/'commands.json').read_text()):
   result['check']=Path(command[1]).name
-  subprocess.run([command[0],str(d/'guard.py'),*command[1:]],check=True,timeout=1100)
+  subprocess.run([command[0],str(d/'guard.py'),*command[1:]],check=True,timeout=1650)
  result={'status':'passed'}
 except BaseException as error:
  result['exception_type']=type(error).__name__
@@ -119,7 +151,8 @@ finally:
     launcher = '''import json,os,subprocess,sys
 from pathlib import Path
 p=json.load(sys.stdin)
-d=Path('/tmp/teaching-acceptance')
+os.umask(0o077)
+d=Path(p['directory'])
 (d/'scripts').mkdir(parents=True,exist_ok=True)
 (d/'evidence').mkdir(exist_ok=True)
 if not (d/'model').exists(): (d/'model').symlink_to('/app/model',target_is_directory=True)
@@ -129,9 +162,7 @@ for name,source in p['files'].items(): (d/'scripts'/name).write_text(source,enco
 token=d/'portal.token'
 token.write_text(os.environ['PORTAL_ACCESS_TOKEN'],encoding='utf-8')
 token.chmod(0o600)
-commands=[[sys.executable,str(d/'scripts/verify_portal.py'),'--base-url','http://127.0.0.1:8000','--route','local','--portal-token-file',str(token),'--output',str(d/('after-restart.json' if p['after_restart'] else 'control-answers.json'))]]
-if p['after_restart']: commands[0]+=['--cases','K01']
-else: commands.append([sys.executable,str(d/'scripts/verify_runtime.py'),'--base-url','http://127.0.0.1:8000','--portal-token-file',str(token),'--output',str(d/'queue-and-filter.json')])
+commands=[[sys.executable,str(d/'scripts'/name),*args] for name,*args in p['commands']]
 (d/'commands.json').write_text(json.dumps(commands))
 worker=d/'worker.py'
 (d/'guard.py').write_text(p['guard'],encoding='utf-8')
@@ -139,7 +170,8 @@ worker.write_text(p['worker'],encoding='utf-8')
 (d/'runner-result.json').unlink(missing_ok=True)
 (d/'verifier-error.json').unlink(missing_ok=True)
 (d/'verification-stage.json').unlink(missing_ok=True)
-env=os.environ.copy();env['PYTHONPATH']='/app';env['PYTHONUNBUFFERED']='1'
+env={'PYTHONPATH':'/app','PYTHONUNBUFFERED':'1','PYTHONDONTWRITEBYTECODE':'1',
+     'PYTHONUTF8':'1','TOKENIZERS_PARALLELISM':'false'}
 with (d/'worker.log').open('w') as log:
  child=subprocess.Popen([sys.executable,str(worker)],cwd=d,env=env,stdin=subprocess.DEVNULL,stdout=log,stderr=log,start_new_session=True,close_fds=True)
 print(json.dumps({'pid':child.pid,'started':True,'server_start':Path('/proc/1/stat').read_text().split()[21]}))
@@ -147,12 +179,12 @@ print(json.dumps({'pid':child.pid,'started':True,'server_start':Path('/proc/1/st
     launched = json.loads(subprocess.check_output(
         K + ['exec', '-i', 'deployment/knowledge-portal', '--', 'python', '-c', launcher],
         input=json.dumps(payload).encode('utf-8'), timeout=60))
-    probe = '''import json
+    probe = '''import json,sys
 from pathlib import Path
-d=Path('/tmp/teaching-acceptance')
+d=Path(sys.argv[1])
 result=json.loads((d/'runner-result.json').read_text()) if (d/'runner-result.json').exists() else {'status':'running'}
 result['server_start']=Path('/proc/1/stat').read_text().split()[21]
-p=d/'control-answers.json'
+p=d/sys.argv[2]
 if p.exists():
  try:
   data=json.loads(p.read_text())
@@ -161,9 +193,12 @@ if p.exists():
 print(json.dumps(result))
 '''
     previous = ''
-    for _ in range(100):
+    deadline = time.monotonic() + (1700 if phase == 'cloud' else 1200)
+    while time.monotonic() < deadline:
         try:
-            state = json.loads(subprocess.check_output(K + ['exec', 'deployment/knowledge-portal', '--', 'python', '-c', probe], timeout=35))
+            state = json.loads(subprocess.check_output(
+                K + ['exec', 'deployment/knowledge-portal', '--', 'python', '-c', probe,
+                     directory, reports[0]], timeout=35))
         except (subprocess.SubprocessError, json.JSONDecodeError):
             time.sleep(10)
             continue
@@ -178,108 +213,263 @@ print(json.dumps(result))
         time.sleep(10)
     else:
         raise RuntimeError('In-cluster acceptance exceeded bounded wait')
-    for name in (['after-restart.json', 'verification-stage.json'] if after_restart else ['control-answers.json', 'queue-and-filter.json', 'verification-stage.json']):
-        remote = "import base64,zlib;from pathlib import Path;p=Path('/tmp/teaching-acceptance/" + name + "');print(base64.b64encode(zlib.compress(p.read_bytes())).decode() if p.exists() else '')"
-        raw = subprocess.check_output(K + ['exec', 'deployment/knowledge-portal', '--', 'python', '-c', remote], timeout=60)
+    save('runner-' + phase + '.json', state)
+    for name in reports:
+        remote = """import base64,sys,zlib
+from pathlib import Path
+p = Path(sys.argv[1]) / sys.argv[2]
+if p.exists():
+    import json
+    data = json.loads(p.read_bytes())
+    # Publish references, never the retrieved document text or search fragments.
+    for case in data.get('cases', []):
+        for field in ('cards', 'sources'):
+            case[field] = [{key: item[key] for key in ('number', 'id', 'version', 'anchor',
+                            'visibility', 'status', 'url') if key in item}
+                           for item in case[field]]
+    print(base64.b64encode(zlib.compress(json.dumps(data).encode())).decode())
+"""
+        raw = subprocess.check_output(
+            K + ['exec', 'deployment/knowledge-portal', '--', 'python', '-c', remote,
+                 directory, name], timeout=60)
         if raw.strip():
-            (OUT / name).write_bytes(zlib.decompress(base64.b64decode(raw)))
-        else:
-            assert state['status'] == 'failed', 'Passed verifier is missing a mandatory report'
-    (OUT / ('runner-after-restart.json' if after_restart else 'runner-result.json')).write_text(json.dumps(state, indent=2) + '\n')
-    assert state['status'] == 'passed', 'In-cluster CPU verifier failed; see safe runner-result diagnostic'
+            target = phase + '-' + name if name == 'verification-stage.json' else name
+            save(target, json.loads(zlib.decompress(base64.b64decode(raw))))
+        elif state['status'] != 'failed':
+            raise RuntimeError(f'Missing {phase} report: {name}')
+    if state['status'] != 'passed':
+        raise RuntimeError(f'In-cluster {phase} verification failed, see runner-{phase}.json')
+    result = json.loads((OUT / reports[0]).read_text(encoding='utf-8'))
+    check_results(result, phase)
+    if phase == 'cpu':
+        queue = json.loads((OUT / 'queue-and-filter.json').read_text(encoding='utf-8'))
+        if queue['status'] != 'passed':
+            raise RuntimeError('Queue and cancellation verification failed')
 
 
-def stop_new():
+def check_results(result, phase):
+    expected = CONTROLS[:1] if phase == 'restart' else CONTROLS
+    if result['status'] != 'passed' or [c['id'] for c in result['cases']] != expected:
+        raise RuntimeError(f'Incomplete {phase} acceptance evidence')
+
+    gpu = phase == 'cloud'
+    route = 'cloud' if gpu else 'local'
+    provider = 'petrsu' if gpu else 'ollama'
+    model = 'assistant-fast' if gpu else 'line-local'
+    calls = {'cloud': 1, 'local': 0} if gpu else {'cloud': 0, 'local': 1}
+    for case in result['cases']:
+        if not (
+            case['status'] == 'passed'
+            and case['mode'] == route
+            and case['provider'] == provider
+            and case['model'] == model
+            and case['calls'] == calls
+            and not case['missing_facts']
+        ):
+            raise RuntimeError(f"Unexpected {phase} result for {case['id']}")
+
+
+def deployments():
+    items = read_resource('deployments', *OLD, *NEW)['items']
+    resources = {item['metadata']['name']: item for item in items}
+    if set(resources) != set(OLD + NEW):
+        raise RuntimeError('Expected the six existing course deployments')
+    return resources
+
+
+def at_count(resource, count):
+    status = resource.get('status', {})
+    # Kubernetes omits zero-valued status fields for parked workloads.
+    return (
+        resource['spec']['replicas'] == count
+        and status.get('observedGeneration', 0) >= resource['metadata']['generation']
+        and status.get('replicas', 0) == status.get('readyReplicas', 0) == count
+    )
+
+
+def template_hash(resource):
+    data = json.dumps(resource['spec']['template'], sort_keys=True).encode()
+    return hashlib.sha256(data).hexdigest()
+
+
+def snapshot(resources):
+    replicas = {name: item['spec']['replicas'] for name, item in resources.items()}
     for name in NEW:
-        run(K + ['scale', 'deployment/' + name, '--replicas=0'], timeout=40)
-    for name in NEW:
-        run(K + ['rollout', 'status', 'deployment/' + name, '--timeout=60s'], timeout=75)
+        item = resources[name]
+        if replicas[name] or item['metadata']['labels'].get(LABEL) != GROUP:
+            raise RuntimeError('Stop the previous lab 3 profile before replacing it')
+    if not all(at_count(resources[name], count) for name, count in replicas.items()):
+        raise RuntimeError('Wait until all deployments reach their desired replica counts')
+    return {
+        'replicas': replicas,
+        'templates': {name: template_hash(resources[name]) for name in OLD},
+    }
+
+
+def scale(counts):
+    resources = deployments()
+    for name, count in counts.items():
+        current = resources[name]['spec']['replicas']
+        if current != count:
+            run(K + ['scale', 'deployment/' + name, f'--current-replicas={current}',
+                     f'--replicas={count}'], timeout=40)
+    deadline = time.monotonic() + 210
+    while time.monotonic() < deadline:
+        resources = deployments()
+        if all(at_count(resources[name], count) for name, count in counts.items()):
+            # A terminating Pod can still consume quota after status reaches zero.
+            for name, count in counts.items():
+                if count:
+                    continue
+                labels = resources[name]['spec']['selector']['matchLabels']
+                selector = ','.join(f'{key}={value}' for key, value in labels.items())
+                if read_resource('pods', '-l', selector)['items']:
+                    break
+            else:
+                return resources
+        time.sleep(3)
+    raise RuntimeError('Replica counts did not converge within the teaching budget')
 
 
 def restore_labs(original):
-    stop_new()
-    replicas = {item['metadata']['name']: item['spec']['replicas'] for item in original['items']}
-    assert set(replicas) == set(OLD)
-    for name, count in replicas.items():
-        run(K + ['scale', 'deployment/' + name, '--replicas=' + str(count)], timeout=40)
-    for name in OLD:
-        run(K + ['rollout', 'status', 'deployment/' + name, '--timeout=3m'], timeout=200)
-    final = read_resource('deployments', *OLD)
-    for resource in final['items']:
-        name = resource['metadata']['name']
-        before = next(r for r in original['items'] if r['metadata']['name'] == name)
-        assert resource['spec']['replicas'] == resource['status'].get('readyReplicas') == replicas[name]
-        assert resource['spec']['template'] == before['spec']['template']
-    (OUT / 'previous-labs-restored.json').write_text(json.dumps(
-        {'status': 'passed', 'replicas': replicas, 'pod_templates_unchanged': True}, indent=2) + '\n')
-    print('Own labs 1/2 restored; Helm releases and PVC preserved', flush=True)
+    replicas = original['replicas']
+    if set(replicas) != set(OLD + NEW) or any(replicas[name] for name in NEW):
+        raise RuntimeError('Invalid teaching profile snapshot')
+    scale({name: 0 for name in NEW})
+    final = scale({name: replicas[name] for name in OLD})
+    if snapshot(final) != original:
+        raise RuntimeError('Replica counts or lab 1/2 Pod templates changed')
+    save('previous-labs-restored.json', {
+        'status': 'passed', 'replicas': replicas, 'previous_templates_unchanged': True,
+    })
+    print('Original replica counts restored; Helm releases and PVC preserved', flush=True)
 
 
-if '--restore-only' in sys.argv:
-    if (OUT / 'previous-labs.json').exists() and not (OUT / 'previous-labs-restored.json').exists():
-        restore_labs(json.loads((OUT / 'previous-labs.json').read_text()))
-    raise SystemExit(0)
+def pod_report(filename, release):
+    pods = read_resource('pods', '-l', f'{LABEL}={GROUP}')['items']
+    details = {}
+    for pod in pods:
+        name = pod['metadata']['labels']['app']
+        if name not in NEW or name in details or pod['metadata'].get('deletionTimestamp'):
+            raise RuntimeError('Unexpected teaching Pod set')
+        image = release['ollama'] if name == 'llm-local' else release['app']
+        container, = pod['spec']['containers']
+        status, = pod['status']['containerStatuses']
+        if container['image'] != image or not status['ready'] or status['restartCount']:
+            raise RuntimeError(f'Unexpected image, readiness or restart count for {name}')
+        details[name] = {
+            'name': pod['metadata']['name'], 'uid': pod['metadata']['uid'],
+            'image': image, 'image_id': status['imageID'],
+            'ready': status['ready'], 'restarts': status['restartCount'],
+            'resources': container['resources'],
+        }
+    if set(details) != set(NEW):
+        raise RuntimeError('Missing lab 3 Pod')
+    save(filename, details)
+    return details
 
 
-verify_mirrors()
-original = read_resource('deployments', *OLD)
-for resource in original['items']:
-    assert resource['metadata']['name'] in OLD
-    assert resource['spec']['replicas'] == resource['status'].get('readyReplicas') == 1
-    restore[resource['metadata']['name']] = resource['spec']['replicas']
-(OUT / 'previous-labs.json').write_text(json.dumps(original, indent=2) + '\n')
-changed = False
-try:
-    changed = True
-    print('Temporarily stopping only own labs 1/2 replicas for the 4G CPU profile', flush=True)
-    for name in OLD:
-        run(K + ['scale', 'deployment/' + name, '--replicas=0'], timeout=40)
-    for name in OLD:
-        run(K + ['rollout', 'status', 'deployment/' + name, '--timeout=60s'], timeout=75)
-    run([sys.executable, 'lab3/scripts/deploy.py', '--kubeconfig', CONFIG,
-         '--app-image', APP, '--ollama-image', CPU, '--apply'], timeout=1100)
-    print('All three teaching lab 3 deployments rolled out', flush=True)
-    capture('pods-before.json', ['get', 'pods', '-l', 'app.kubernetes.io/part-of=esolovev-knowledge', '-o', 'json'])
-    capture('pvc.json', ['get', 'pvc', 'knowledge-models', '-o', 'json'])
-    capture('quota.json', ['get', 'quota', 'student-budget', '-o', 'json'])
+def measure_cpu(stage):
     metric = ['exec', 'deployment/llm-local', '--', 'sh', '-c',
-              'cat /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events /sys/fs/cgroup/cpu.stat']
-    capture('resources-before.txt', metric)
+              'cat /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.peak '
+              '/sys/fs/cgroup/memory.events /sys/fs/cgroup/cpu.stat']
+    data = capture(f'resources-{stage}.txt', metric)
+    for line in data.splitlines():
+        if line.startswith(('oom ', 'oom_kill ')) and int(line.split()[1]):
+            raise RuntimeError('Ollama exceeded its memory budget')
+
+
+def verify_weights(stage):
+    sha = json.loads((LAB / 'model/runtime.json').read_text(encoding='utf-8'))['weights_sha256']
+    path = '/models/blobs/sha256-' + sha
+    observed = capture(f'weights-{stage}.txt', [
+        'exec', 'deployment/llm-local', '--request-timeout=95s', '--', 'sha256sum', path,
+    ], timeout=100)
+    if observed.split()[0] != sha:
+        raise RuntimeError('Unexpected model weights on the teaching PVC')
+
+
+def verify_teaching(release, gpu):
+    provider = 'petrsu' if gpu else 'llm7'
+    run([sys.executable, 'lab3/scripts/deploy.py', '--kubeconfig', os.environ['KUBECONFIG'],
+         '--provider', provider, '--app-image', release['app'], '--ollama-image', release['ollama'],
+         '--apply'], timeout=1100)
+    before = pod_report('pods-before.json', release)
+    save('pvc.json', read_resource('pvc', 'knowledge-models')['status'])
+    save('quota.json', read_resource('quota', 'student-budget')['status'])
+    measure_cpu('before')
     capture('ollama-ps.txt', ['exec', 'deployment/llm-local', '--', 'ollama', 'ps'])
-    capture('weights-before.txt', ['exec', 'deployment/llm-local', '--', 'sha256sum', WEIGHTS], timeout=100)
+    verify_weights('before')
     probe_inside_cluster()
+    if gpu:
+        verify_provider()
+        verify_inside_cluster('cloud')
+        print('PetrSU verified on all eight questions without a local fallback', flush=True)
+    verify_inside_cluster('cpu')
+    measure_cpu('after-generation')
+
+    print('Checking model persistence across Pod recreation', flush=True)
+    old = before['llm-local']
+    run(K + ['delete', 'pod', old['name'], '--wait=true', '--request-timeout=90s'], timeout=100)
+    run(K + ['rollout', 'status', 'deployment/llm-local', '--timeout=8m',
+             '--request-timeout=8m'], timeout=500)
+    verify_inside_cluster('restart')
+    verify_weights('after')
+    measure_cpu('after-restart')
+    after = pod_report('pods-after-restart.json', release)
+    if old['uid'] == after['llm-local']['uid'] or any(
+        before[name]['uid'] != after[name]['uid'] for name in ('kb-mcp', 'knowledge-portal')
+    ):
+        raise RuntimeError('Unexpected Pod replacement during acceptance')
+    return {
+        **release, 'status': 'passed', 'environment': 'personal teaching Kubernetes',
+        'namespace': 'itmo-student-01', 'cpu_control_answers': len(CONTROLS),
+        'mcp': 'passed', 'privacy': 'passed', 'queue_and_cancellation': 'passed',
+        'pod_uid_before': old['uid'], 'pod_uid_after': after['llm-local']['uid'],
+        'weights_unchanged': True,
+        'cloud': {'status': 'passed', 'provider': 'petrsu', 'model': 'assistant-fast',
+                  'control_answers': len(CONTROLS)} if gpu else {'status': 'not_requested'},
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--restore-only', action='store_true')
+    args = parser.parse_args()
+    saved = OUT / 'previous-labs.json'
+    restored = OUT / 'previous-labs-restored.json'
+    if args.restore_only:
+        if saved.exists() and not restored.exists():
+            restore_labs(json.loads(saved.read_text(encoding='utf-8')))
+        return
+
+    if saved.exists():
+        raise RuntimeError('Use a clean evidence directory for each teaching run')
+    release = json.loads((OUT / 'release.json').read_text(encoding='utf-8'))
     privacy = json.loads(PRIVACY.read_text(encoding='utf-8'))
-    assert privacy['status'] == 'passed' and privacy['external_requests'] == 0 and privacy['closed_quote_excluded']
-    (OUT / 'privacy.json').write_text(json.dumps(privacy, indent=2) + '\n', encoding='utf-8')
-    verify_inside_cluster()
-    capture('resources-after-generation.txt', metric)
-    before = read_resource('pods', '-l', 'app=llm-local')['items']
-    assert len(before) == 1
-    old_uid = before[0]['metadata']['uid']
-    print('CPU controls and cancellation passed; checking persistence across Pod recreation', flush=True)
-    run(K + ['delete', 'pod', before[0]['metadata']['name'], '--wait=true'], timeout=100)
-    run(K + ['rollout', 'status', 'deployment/llm-local', '--timeout=8m'], timeout=500)
-    capture('pods-after-restart.json', ['get', 'pods', '-l', 'app.kubernetes.io/part-of=esolovev-knowledge', '-o', 'json'])
-    after = read_resource('pods', '-l', 'app=llm-local')['items']
-    assert len(after) == 1 and after[0]['metadata']['uid'] != old_uid
-    verify_inside_cluster(after_restart=True)
-    capture('weights-after.txt', ['exec', 'deployment/llm-local', '--', 'sha256sum', WEIGHTS], timeout=100)
-    assert (OUT / 'weights-before.txt').read_bytes() == (OUT / 'weights-after.txt').read_bytes()
-    capture('resources-after-restart.txt', metric)
-    report = {'status': 'passed', 'environment': 'personal teaching Kubernetes',
-              'app': APP, 'ollama': CPU, 'revision': '2ffd239ecf0c14a1abd41d843909a2e626f9cdba',
-              'cpu_control_answers': 8, 'mcp': 'passed', 'privacy': 'passed', 'queue_and_cancellation': 'passed',
-              'pod_uid_before': old_uid, 'pod_uid_after': after[0]['metadata']['uid'], 'weights_unchanged': True,
-              'cloud': 'not configured; separate egress and credential boundary'}
-    (OUT / 'acceptance.json').write_text(json.dumps(report, indent=2) + '\n')
-    print('TEACHING_LAB3_CPU_ACCEPTANCE_PASSED', flush=True)
-except Exception as error:
-    (OUT / 'failure.json').write_text(json.dumps({'type': type(error).__name__, 'message': str(error)}, indent=2) + '\n')
+    if not (
+        privacy['status'] == 'passed' and privacy['external_requests'] == 0
+        and privacy['closed_quote_excluded']
+        and [row['id'] for row in privacy['control_contexts']] == CONTROLS
+        and all(row['all_retrieved_and_selected_sources_cloud_ok'] for row in privacy['control_contexts'])
+    ):
+        raise RuntimeError('Missing complete privacy audit of the original corpus')
+    save('privacy.json', privacy)
+    gpu = os.environ.get('VERIFY_PETRSU', 'false').lower() == 'true'
+    original = snapshot(deployments())
+    save('previous-labs.json', original)
     try:
-        capture('pods-on-failure.json', ['get', 'pods', '-l', 'app.kubernetes.io/part-of=esolovev-knowledge', '-o', 'json'])
-    except Exception:
-        pass
-    raise
-finally:
-    if changed:
+        if any(original['replicas'][name] for name in OLD):
+            scale({name: 0 for name in OLD})
+        report = verify_teaching(release, gpu)
+    except Exception as error:
+        save('failure.json', {'type': type(error).__name__})
+        raise
+    finally:
         restore_labs(original)
+    save('acceptance.json', report)
+    print('TEACHING_LAB3_ACCEPTANCE_PASSED', flush=True)
+
+
+if __name__ == '__main__':
+    main()

@@ -4,7 +4,9 @@ import json
 import pytest
 
 from app.corpus import inspect
+from app.generation import context
 from app.knowledge import Knowledge, build
+from app.token_budget import Budget
 
 
 def write(tmp_path, corpus):
@@ -38,6 +40,46 @@ def test_failed_build_preserves_published_snapshot(tmp_path, corpus):
     with pytest.raises(ValueError):
         build(source, k.path)
     assert k.metadata() == before and k.get("M-05", "2.0")["version"] == "2.0"
+
+
+@pytest.mark.parametrize("first,second", [("1.1", "2.0"), ("2.0", "1.1")])
+def test_comparison_respects_all_explicit_revisions(tmp_path, corpus, first, second):
+    _, store = write(tmp_path, corpus)
+    query = f"Сравни M-05@{first} и m-05@{second}"
+    both = store.search(query, statuses=["Действует", "Архив"])
+    assert {(c["version"], c["status"]) for c in both["cards"]} == {
+        ("2.0", "Действует"), ("1.1", "Архив")
+    }
+    assert {s["version"] for s in context(both, query, Budget())} == {"1.1", "2.0"}
+    assert [c["version"] for c in store.search(query)["cards"]] == ["2.0"]
+    assert not store.search(query, path=["Section 0"])["cards"]
+    assert not store.search("M-05@9.9", statuses=["Действует", "Архив"])["cards"]
+
+
+def test_exact_references_do_not_cross_join_ids_and_versions(tmp_path, corpus):
+    _, store = write(tmp_path, corpus)
+    cards = store.search(
+        "M-05@2.0, A-02@1.0, M-05@2.0", statuses=["Действует", "Архив"]
+    )["cards"]
+    assert sorted((c["id"], c["version"]) for c in cards) == [
+        ("A-02", "1.0"), ("M-05", "2.0")
+    ]
+    sources = context({"cards": cards}, "Сравни M-05@2.0 и A-02@1.0", Budget())
+    assert {s["id"] for s in sources} == {"M-05", "A-02"}
+
+
+def test_current_product_version_precedes_draft_and_revision_notes(tmp_path, corpus):
+    _, store = write(tmp_path, corpus)
+    cards = store.search("A-02 A-03")["cards"]
+    draft, current = cards
+    draft["status"] = "Черновик"
+    draft["links"] = [current["id"] + "@" + current["version"]]
+    revision = current["fragments"][0]
+    revision["text"] = "Редакция документа 3.2 изменила заголовок."
+    current["fragments"].append(dict(revision, anchor="s03", text="В пилоте 1.7 режим закрытый."))
+    sources = context({"cards": cards}, "Какой режим доступа?", Budget())
+    assert sources[0]["text"].startswith("В пилоте 1.7")
+    assert sources[1]["status"] == "Черновик"
 
 
 @pytest.mark.parametrize(

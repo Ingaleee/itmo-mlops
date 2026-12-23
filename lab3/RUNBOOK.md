@@ -138,6 +138,32 @@ kubectl --kubeconfig /private/student.kubeconfig -n itmo-student-01 \
 
 Публичный HTTP Gateway для закрытой базы не создаётся. Для внешней публикации нужен TLS-профиль и проверка доступа.
 
+## GPU ПетрГУ
+
+Штатный провайдер портала — llm7. Профиль `--provider petrsu` переключает только backend на совместимый API ПетрГУ. В кластере по-прежнему работают MCP и резервная Ollama на CPU. Отдельный GPU в namespace не требуется.
+
+1. Сохраните действующий ключ в отдельном файле без переноса строки. Загрузите его с доверенного компьютера в свой namespace. Секрет читает только контейнер портала.
+
+   ```bash
+   kubectl --kubeconfig /private/student.kubeconfig -n itmo-student-01 \
+     create secret generic knowledge-petrsu --from-file=api-key=/private/petrsu.token
+   ```
+
+2. Для ручного развёртывания добавьте `--provider petrsu` к команде deploy.py выше. Дождитесь готовности трёх Pod и откройте локальный port-forward. Пересчитайте аудит исходной базы той же версией кода.
+
+   ```bash
+   python scripts/check_privacy.py /private/corpus.json
+   python scripts/verify_portal.py --route cloud --expected-provider petrsu \
+     --expected-model assistant-fast --min-interval 22 \
+     --portal-token-file /private/portal.token --output evidence/remote.json
+   ```
+
+3. Для автоматической проверки вместо ручного развёртывания запустите [учебный workflow](../.github/workflows/lab3-teaching.yml) из main. Укажите номер успешного запуска Knowledge Portal в `ci_run_id`, реестр с идентичными OCI-манифестами и `verify_petrsu=true`. До запуска все три Deployment ЛР3 должны существовать с нулём реплик. В конце восстанавливается исходное число реплик всех шести Deployment. Том с весами сохраняется.
+
+Для К01–К08 проверяются модель, провайдер, факты, ссылки на требуемые редакции и ровно один удалённый вызов без локального. Перед генерацией портал сравнивает выбранные фрагменты с проверенным SHA-256. При расхождении возвращает HTTP 409 до вызова модели. Отчёт содержит маршруты и ссылки без текстов документов.
+
+Лимит профиля — три вызова за скользящую минуту в одном экземпляре портала. При HTTP 429 запрос получает ответ от CPU, срок паузы определяется Retry-After. Такой результат не проходит проверку GPU. После истечения временного ключа для нового запуска нужен действующий ключ.
+
 ## Диагностика
 
 | Симптом | Действие |

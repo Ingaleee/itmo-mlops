@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+from pathlib import Path
 import socket
 import subprocess
 import sys
@@ -53,6 +54,7 @@ def test_real_mcp_http_and_authentication(tmp_path, corpus):
             str(port),
             "--no-access-log",
         ],
+        cwd=Path(__file__).resolve().parents[1],
         env=env,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,

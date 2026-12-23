@@ -1,10 +1,25 @@
-name: "ЛР3 — CPU-приёмка на стенде"
+name: "ЛР3 — проверка на учебном стенде"
 
 on:
   workflow_dispatch:
+    inputs:
+      ci_run_id:
+        description: "Номер успешного запуска Knowledge Portal из main"
+        required: true
+        type: string
+      registry:
+        description: "Реестр с проверенными образами этого запуска"
+        type: choice
+        options: [docker.io, ghcr.io]
+        default: docker.io
+      verify_petrsu:
+        description: "Проверить также GPU ПетрГУ через настроенный Secret knowledge-petrsu"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: esolovev-teaching-cluster-deploy
@@ -16,23 +31,34 @@ env:
 
 jobs:
   teaching-cpu:
+    if: github.ref == 'refs/heads/main' && github.repository == 'Ingaleee/itmo-mlops'
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 65
     environment: staging
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {persist-credentials: false}
+        with: {persist-credentials: false, fetch-depth: 0}
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with: {python-version: '3.12.15'}
+      - name: Verify the CI revision, artifact checksum and immutable OCI manifests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.ci_run_id }}
+          TEACHING_REGISTRY: ${{ inputs.registry }}
+        run: python lab3/scripts/teaching_release.py
       - run: pip install PyYAML==6.0.3
       - run: bash scripts/install_ci_tools.sh
       - name: Load existing masked teaching access
         env: {KUBE_CONFIG_B64: '${{ secrets.KUBE_CONFIG_B64 }}'}
         run: bash scripts/prepare_kubeconfig.sh
-      - name: Verify original-corpus CPU flow and restore labs 1/2
+      - name: Verify selected routes on the original corpus and restore labs 1/2
+        id: acceptance
+        timeout-minutes: 52
+        env:
+          VERIFY_PETRSU: ${{ inputs.verify_petrsu }}
         run: python -u lab3/scripts/teaching_integration.py
       - name: Recover saved replicas if the verification step was interrupted
-        if: always()
+        if: always() && steps.acceptance.outcome != 'skipped'
         run: python -u lab3/scripts/teaching_integration.py --restore-only
       - name: Preserve teaching evidence
         if: always()

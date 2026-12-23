@@ -11,6 +11,7 @@ import sqlite3
 import uuid
 
 import pymorphy3
+from app.contracts import document_references
 from app.corpus import inspect, unique_object
 from app.token_budget import Budget, TOKENIZER_SHA
 
@@ -207,17 +208,24 @@ class Knowledge:
         if version and not doc_id:
             raise ValueError("Version selection requires document ID")
         words = tokens(query)
-        exact = re.findall(r"\b([A-Za-z]-\d{2})(?:@(\d+\.\d+))?\b", query)
-        if exact and not doc_id:
-            doc_id, supplied_version = exact[0]
-            doc_id = doc_id.upper()
-            if supplied_version:
-                version = supplied_version
+        exact = document_references(query)
         filters = [
             "d.status IN (" + ",".join("?" for _ in statuses) + ")",
             "c.eligible=1",
         ]
         values = list(statuses)
+        if exact and not doc_id:
+            # Keep each requested ID paired with its own version. An explicit
+            # archive reference still requires the archive status filter.
+            revisions = []
+            for name, revision in exact:
+                if revision:
+                    revisions.append("(d.doc_id=? AND d.version=?)")
+                    values.extend([name, revision])
+                else:
+                    revisions.append("d.doc_id=?")
+                    values.append(name)
+            filters.append("(" + " OR ".join(revisions) + ")")
         if path:
             filters.append(
                 "(d.section=?"
@@ -234,7 +242,7 @@ class Knowledge:
             generation = db.execute("SELECT generation FROM metadata").fetchone()[0]
             if not match and not doc_id:
                 return {"generation": generation, "cards": []}
-            if doc_id:
+            if doc_id or exact:
                 sql = (
                     "SELECT c.*,d.body AS document,0 AS rank FROM chunks c JOIN documents d USING(doc_id,version) WHERE "
                     + " AND ".join(filters)
@@ -278,7 +286,7 @@ class Knowledge:
                         }
                     )
         ranked = list(cards.values())
-        if ranked and not doc_id:
+        if ranked and not (doc_id or exact):
             # The best lexical hit points to canonical related sources. Boost
             # only revisions already matched under the same status/path filters.
             links = set(ranked[0]["links"])

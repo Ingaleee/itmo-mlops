@@ -121,6 +121,8 @@ async def check_portal(app, args, client_env):
             ]
             if args.cases:
                 verify.extend(["--cases", *args.cases])
+            if args.check == "cloud":
+                verify.extend(["--expected-provider", "llm7", "--expected-model", args.model])
             await asyncio.to_thread(
                 subprocess.run, verify, cwd=ROOT, env=client_env, check=True
             )
@@ -180,7 +182,7 @@ def main():
     if args.check != "quota":
         check_catalog(args.model)
     client_env = os.environ.copy()
-    for key in ("MCP_SERVICE_TOKEN", "PORTAL_ACCESS_TOKEN", "LLM7_API_KEY"):
+    for key in ("MCP_SERVICE_TOKEN", "PORTAL_ACCESS_TOKEN", "LLM7_API_KEY", "PETRSU_API_KEY"):
         client_env.pop(key, None)
     config = args.kubeconfig.resolve()
     with (
@@ -193,6 +195,7 @@ def main():
             LOCAL_BASE_URL=cpu + "/v1",
             LOCAL_MODEL="line-local",
             LOCAL_BUDGET_SECONDS="360",
+            CLOUD_PROVIDER="llm7",
             CLOUD_BASE_URL=LLM7,
             CLOUD_MODEL=args.model,
             CLOUD_QUOTA_CODES="quota_exceeded",

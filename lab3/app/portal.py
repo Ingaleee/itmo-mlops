@@ -189,18 +189,30 @@ def create_app():
     async def generate(body, request):
         snapshot = await search(body)
         sources = context(snapshot, body.query, budget)
+        digest = snapshot_hash(sources)
+        expected = request.headers.getlist("X-Expected-Context-SHA256")
+        if expected and expected != [digest]:
+            raise HTTPException(409, "Контекст изменился. Повторите проверку источников")
         # Fail closed using ALL retrieved material, before making any cloud attempt.
         private = body.private or any(
             c.get("visibility") != "cloud_ok" for c in snapshot["cards"]
         )
         messages = prompt(body.query, sources)
         started = time.perf_counter()
-        if len(sources) < 2 or budget.count(messages) > 1500:
-            answer, mode, reason = None, "search_only", "insufficient_context"
-        else:
-            answer, mode, reason = await gateway.answer(
-                messages, sources, private=private
-            )
+        prompt_tokens = budget.count(messages)
+        with gateway.measure_calls() as calls:
+            if len(sources) < 2 or prompt_tokens > 1500:
+                answer, mode, reason = None, "search_only", "insufficient_context"
+            else:
+                answer, mode, reason = await gateway.answer(
+                    messages, sources, private=private
+                )
+        provider, model = None, None
+        if mode == "cloud":
+            provider, model = gateway.cloud_provider, gateway.cloud_model
+        elif mode == "local":
+            provider, model = "ollama", gateway.local_model
+        latency_ms = round((time.perf_counter() - started) * 1000)
         logger.info(
             json.dumps(
                 {
@@ -208,9 +220,10 @@ def create_app():
                     "request_id": request.state.request_id,
                     "route": mode,
                     "reason": reason,
-                    "latency_ms": round((time.perf_counter() - started) * 1000),
-                    "cloud_calls": gateway.calls["cloud"],
-                    "local_calls": gateway.calls["local"],
+                    "provider": provider,
+                    "latency_ms": latency_ms,
+                    "cloud_calls": calls["cloud"],
+                    "local_calls": calls["local"],
                 }
             )
         )
@@ -219,11 +232,14 @@ def create_app():
             "answer": answer,
             "mode": mode,
             "reason": reason,
+            "provider": provider,
+            "model": model,
+            "calls": calls,
             "sources": sources,
-            "context_sha256": snapshot_hash(sources),
-            "prompt_tokens": budget.count(messages),
+            "context_sha256": digest,
+            "prompt_tokens": prompt_tokens,
             "request_id": request.state.request_id,
-            "latency_ms": round((time.perf_counter() - started) * 1000),
+            "latency_ms": latency_ms,
         }
 
     @app.post("/api/ask")

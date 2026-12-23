@@ -1,5 +1,6 @@
 """Shared, strict structured-output contracts advertised by the MCP SDK."""
 
+import re
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -10,6 +11,12 @@ class Contract(BaseModel):
 
 Status = Literal["Действует", "Архив", "Черновик"]
 Visibility = Literal["cloud_ok", "local_only"]
+
+
+def document_references(query):
+    """Keep ID/version pairs together when the question names several documents."""
+    pairs = re.findall(r"\b([A-Za-z]-\d{2})(?:@(\d+\.\d+))?\b", query)
+    return list(dict.fromkeys((doc.upper(), version) for doc, version in pairs))
 
 
 class Section(Contract):

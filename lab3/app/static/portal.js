@@ -118,6 +118,9 @@ async function run(ask) {
       $("diagnostics").textContent = JSON.stringify(
         {
           request_id: data.request_id,
+          provider: data.provider,
+          model: data.model,
+          calls: data.calls,
           route: data.mode,
           reason: data.reason,
           generation: data.generation,

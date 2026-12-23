@@ -1,6 +1,7 @@
 import copy
 import json
 import asyncio
+import logging
 import socket
 import threading
 import time
@@ -84,6 +85,46 @@ def test_allowed_snapshot_goes_to_cloud(portal):
     assert data["generation"] == snapshot["generation"]
     assert data["prompt_tokens"] <= 1500 and len(data["sources"]) == 2
     assert all(s["url"].startswith("/docs/X-01/1.0#") for s in data["sources"])
+
+
+def test_changed_context_stops_before_generation(portal):
+    client, snapshot, captured, _ = portal
+    body = {"query": "Synthetic public question"}
+    original = client.post("/api/ask", json=body).json()
+    headers = {"X-Expected-Context-SHA256": original["context_sha256"]}
+    assert client.post("/api/ask", json=body, headers=headers).status_code == 200
+    snapshot["cards"][0]["fragments"][0]["text"] = "Changed public fragment."
+    assert client.post("/api/ask", json=body, headers=headers).status_code == 409
+    assert len(captured) == 2
+
+
+def test_generation_log_and_response_report_only_this_requests_calls(
+    portal, monkeypatch
+):
+    client, snapshot, _, app = portal
+    records = []
+    monkeypatch.setattr(
+        logging.getLogger("knowledge-portal"),
+        "info",
+        lambda value: records.append(json.loads(value)),
+    )
+    public = client.post("/api/ask", json={"query": "Synthetic question"}).json()
+    private = client.post(
+        "/api/ask", json={"query": "Synthetic question", "private": True}
+    ).json()
+    snapshot["cards"] = []
+    empty = client.post("/api/ask", json={"query": "Other question"}).json()
+    assert app.state.gateway.calls == {"cloud": 1, "local": 1}
+    events = {r["request_id"]: r for r in records if r["event"] == "generation"}
+    for data, provider, model, cloud_calls, local_calls in (
+        (public, "llm7", app.state.gateway.cloud_model, 1, 0),
+        (private, "ollama", "line-local", 0, 1),
+        (empty, None, None, 0, 0),
+    ):
+        event = events[data["request_id"]]
+        assert event["cloud_calls"] == cloud_calls and event["local_calls"] == local_calls
+        assert data["calls"] == {"cloud": cloud_calls, "local": local_calls}
+        assert data["provider"] == provider and data["model"] == model
 
 
 @pytest.mark.parametrize(
